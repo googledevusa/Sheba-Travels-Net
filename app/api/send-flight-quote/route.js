@@ -13,17 +13,18 @@ export async function POST(req) {
       );
     }
 
-    const smtpHost = process.env.SMTP_HOST || 'smtp.gmail.com';
+    const smtpHost = (process.env.SMTP_HOST || 'smtp.gmail.com').trim();
     const smtpPort = Number(process.env.SMTP_PORT || 587);
-    const smtpUser = process.env.SMTP_USER;
-    const smtpPass = process.env.SMTP_PASS;
-    const adminEmail = process.env.ADMIN_EMAIL || smtpUser || 'info@shebatravelsbd.com';
+    const smtpUser = (process.env.SMTP_USER || '').trim();
+    const smtpPass = (process.env.SMTP_PASSWORD || process.env.SMTP_PASS || '').replace(/\s+/g, '');
+    const adminEmail =
+      process.env.SMTP_RECIPIENT || process.env.ADMIN_EMAIL || smtpUser || 'info@shebatravelsbd.com';
 
     if (!smtpUser || !smtpPass) {
       return NextResponse.json(
         {
           success: false,
-          error: 'SMTP credentials (SMTP_USER / SMTP_PASS) are not configured in environment variables.',
+          error: 'Email service is not configured. Set SMTP_USER and SMTP_PASSWORD in .env.local and restart the server.',
         },
         { status: 500 }
       );
