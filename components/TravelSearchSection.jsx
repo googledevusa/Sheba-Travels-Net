@@ -20,11 +20,11 @@ const AIRPORTS = [
     code: 'CXB',
     cityBn: 'কক্সবাজার',
     cityEn: "Cox's Bazar",
-    countryBn: "কক্সবাজার, বাংলাদেশ",
+    countryBn: 'কক্সবাজার, বাংলাদেশ',
     countryEn: "Cox's Bazar, Bangladesh",
     airportBn: 'কক্সবাজার বিমানবন্দর',
     airportEn: "Cox's Bazar Airport",
-    subBn: "CXB, কক্সবাজার বিমানবন্দর",
+    subBn: 'CXB, কক্সবাজার বিমানবন্দর',
     subEn: "CXB, Cox's Bazar Airport",
   },
   {
@@ -291,35 +291,39 @@ const AIRPORT_MAP = AIRPORTS.reduce((acc, item) => {
   return acc;
 }, {});
 
+function formatLocalIsoDate(dateObj = new Date()) {
+  const year = dateObj.getFullYear();
+  const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const day = String(dateObj.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 export default function TravelSearchSection() {
   const { lang } = useLanguage();
+
+  const todayStr = formatLocalIsoDate();
 
   const searchCardRef = useRef(null);
   const airportSearchInputRef = useRef(null);
   const departInputRef = useRef(null);
   const returnInputRef = useRef(null);
 
-  const [tripType, setTripType] = useState('oneWay'); // oneWay | roundWay | multiCity
+  const [tripType, setTripType] = useState('oneWay');
   const [fromCode, setFromCode] = useState('DAC');
   const [toCode, setToCode] = useState('CXB');
 
-  // 'from' | 'to' | null
   const [openDropdown, setOpenDropdown] = useState(null);
   const [airportQuery, setAirportQuery] = useState('');
-
-  // Traveler & class popover
   const [travelerPopoverOpen, setTravelerPopoverOpen] = useState(false);
 
-  const [departDate, setDepartDate] = useState('2026-12-02');
+  const [departDate, setDepartDate] = useState(todayStr);
   const [returnDate, setReturnDate] = useState('');
   const [travelers, setTravelers] = useState(1);
   const [cabinClass, setCabinClass] = useState('Economy');
 
-  // Multi-city extra leg
   const [secondLegTo, setSecondLegTo] = useState('JED');
-  const [secondLegDate, setSecondLegDate] = useState('2026-12-08');
+  const [secondLegDate, setSecondLegDate] = useState(todayStr);
 
-  // Contact form after collecting flight travel data
   const [showContactForm, setShowContactForm] = useState(false);
   const [contact, setContact] = useState({
     name: '',
@@ -393,6 +397,33 @@ export default function TravelSearchSection() {
     }
   };
 
+  const handleDepartChange = (e) => {
+    const nextDepart = e.target.value;
+    if (!nextDepart) return;
+    setDepartDate(nextDepart);
+    setErrorMsg('');
+
+    if (returnDate && returnDate < nextDepart) {
+      setReturnDate(nextDepart);
+    }
+    if (secondLegDate && secondLegDate < nextDepart) {
+      setSecondLegDate(nextDepart);
+    }
+  };
+
+  const handleReturnChange = (e) => {
+    const nextReturn = e.target.value;
+    if (!nextReturn) return;
+    const minAllowed = departDate || todayStr;
+    const clampedReturn = nextReturn < minAllowed ? minAllowed : nextReturn;
+    setReturnDate(clampedReturn);
+    setErrorMsg('');
+
+    if (clampedReturn && tripType === 'oneWay') {
+      setTripType('roundWay');
+    }
+  };
+
   const formatReferenceDate = (isoDate) => {
     if (!isoDate) return '';
     const parsed = new Date(`${isoDate}T00:00:00`);
@@ -459,6 +490,15 @@ export default function TravelSearchSection() {
       return;
     }
 
+    if (returnDate && returnDate < departDate) {
+      setErrorMsg(
+        lang === 'bn'
+          ? 'ফেরার তারিখ যাত্রার তারিখের আগে হতে পারবে না।'
+          : 'Return date cannot be earlier than departure date.'
+      );
+      return;
+    }
+
     setShowContactForm(true);
   };
 
@@ -519,7 +559,6 @@ export default function TravelSearchSection() {
       aria-label="Flight Ticketing"
     >
       <div className="container ref-search-container">
-        {/* Top Floating Flight Tab matching reference header */}
         <div className="ref-tabs-floating">
           <div className="ref-tab-active">
             <span className="ref-tab-icon" aria-hidden="true">
@@ -529,10 +568,8 @@ export default function TravelSearchSection() {
           </div>
         </div>
 
-        {/* Main White Search Card */}
         <div ref={searchCardRef} className="ref-search-card">
-          <form onSubmit={handleProceedToContact}>
-            {/* Trip Type Radio Row */}
+          <form onSubmit={handleProceedToContact} noValidate>
             <div className="ref-trip-row">
               <label className={`ref-radio-item ${tripType === 'oneWay' ? 'is-active' : ''}`}>
                 <input
@@ -574,7 +611,6 @@ export default function TravelSearchSection() {
               </label>
             </div>
 
-            {/* 5-Box Horizontal Strip */}
             <div className="ref-fields-strip">
               {/* FROM */}
               <div
@@ -600,7 +636,7 @@ export default function TravelSearchSection() {
                 </button>
               </div>
 
-              {/* TO (With Searchable Dropdown Popover like reference) */}
+              {/* TO */}
               <div
                 className={`ref-box ref-box-to ${openDropdown === 'to' ? 'is-focused' : ''}`}
                 onClick={() => toggleAirportDropdown('to')}
@@ -624,19 +660,19 @@ export default function TravelSearchSection() {
                     {lang === 'bn' ? 'যাত্রার তারিখ' : 'DEPARTURE DATE'}
                   </span>
                   <strong className="ref-date-display">
-                    {departDate ? formatReferenceDate(departDate) : 'Select Date'}
+                    {departDate ? formatReferenceDate(departDate) : formatReferenceDate(todayStr)}
                   </strong>
                   <span className="ref-box-sub">
-                    {departDate ? formatWeekday(departDate) : ''}
+                    {departDate ? formatWeekday(departDate) : formatWeekday(todayStr)}
                   </span>
                   <input
                     ref={departInputRef}
                     type="date"
                     aria-label="Departure Date"
                     className="ref-native-date-overlay"
-                    value={departDate}
-                    min={returnDate || undefined}
-                    onChange={(e) => setDepartDate(e.target.value)}
+                    value={departDate || todayStr}
+                    min={todayStr}
+                    onChange={handleDepartChange}
                   />
                 </div>
 
@@ -666,15 +702,9 @@ export default function TravelSearchSection() {
                     type="date"
                     aria-label="Return Date"
                     className="ref-native-date-overlay"
-                    value={returnDate}
-                    min={departDate || undefined}
-                    onChange={(e) => {
-                      const nextReturn = e.target.value;
-                      setReturnDate(nextReturn);
-                      if (nextReturn && tripType === 'oneWay') {
-                        setTripType('roundWay');
-                      }
-                    }}
+                    value={returnDate || departDate || todayStr}
+                    min={departDate || todayStr}
+                    onChange={handleReturnChange}
                   />
                 </div>
               </div>
@@ -820,14 +850,14 @@ export default function TravelSearchSection() {
                   <label>{lang === 'bn' ? 'পরবর্তী ফ্লাইটের তারিখ' : 'Next Flight Date'}</label>
                   <input
                     type="date"
-                    value={secondLegDate}
+                    min={departDate || todayStr}
+                    value={secondLegDate || departDate || todayStr}
                     onChange={(e) => setSecondLegDate(e.target.value)}
                   />
                 </div>
               </div>
             )}
 
-            {/* Centered Yellow Search Button */}
             <div className="ref-search-btn-wrap">
               <button type="submit" className="ref-yellow-btn">
                 {lang === 'bn' ? 'সার্চ' : 'Search'}
@@ -837,7 +867,6 @@ export default function TravelSearchSection() {
 
           {errorMsg && <div className="portal-error-box">{errorMsg}</div>}
 
-          {/* Contact Details Form Shown After Collecting Flight Travel Data */}
           {showContactForm && (
             <div className="flight-contact-panel">
               <div className="flight-summary-strip">
@@ -884,9 +913,7 @@ export default function TravelSearchSection() {
 
                   <div className="flight-contact-grid">
                     <div>
-                      <label>
-                        {lang === 'bn' ? 'আপনার নাম *' : 'Full Name *'}
-                      </label>
+                      <label>{lang === 'bn' ? 'আপনার নাম *' : 'Full Name *'}</label>
                       <input
                         type="text"
                         required
@@ -910,9 +937,7 @@ export default function TravelSearchSection() {
                     </div>
 
                     <div>
-                      <label>
-                        {lang === 'bn' ? 'ইমেইল ঠিকানা *' : 'Email Address *'}
-                      </label>
+                      <label>{lang === 'bn' ? 'ইমেইল ঠিকানা *' : 'Email Address *'}</label>
                       <input
                         type="email"
                         required

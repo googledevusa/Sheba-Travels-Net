@@ -428,7 +428,7 @@ body {
   padding: 6px 0;
 }
 
-.kaaba-hero-stage {
+/* .kaaba-hero-stage {
   position: relative;
   min-height: 95vh;
   background-size: cover;
@@ -436,7 +436,7 @@ body {
   display: flex;
   align-items: center;
   padding: 105px 0 88px;
-}
+} */
 
 .kaaba-hero-left-container {
   display: flex;
@@ -453,6 +453,32 @@ body {
   margin-right: auto;
 }
 
+.kaaba-hero-stage {
+  position: relative;
+  min-height: clamp(540px, 78vh, 720px);
+  background-size: cover;
+  background-position: right center;
+  display: flex;
+  align-items: center;
+  padding: 112px 0 88px;
+}
+
+/* Fix tall portrait screens when "Desktop site" is enabled on a mobile phone */
+@media (orientation: portrait) and (min-width: 768px) {
+  .kaaba-hero-stage {
+    min-height: 520px;
+    padding: 108px 0 82px;
+    background-position: 70% center;
+  }
+}
+
+@media (max-width: 960px) {
+  .kaaba-hero-stage {
+    min-height: clamp(460px, 68vh, 600px);
+    padding: 92px 0 74px;
+    background-position: center center !important;
+  }
+}
 .kaaba-main-heading {
   font-size: 3.1rem;
   font-weight: 800;
@@ -2143,4 +2169,110 @@ body {
 .multicity-field select,
 .multicity-field input {
   font-size: 16px;
+}
+/* ================= LIVE SUMMARY RIGHT SIDEBAR (SCREENSHOT MATCH) ================= */
+.builder-opt-price {
+  margin-top: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #1d5ce6;
+}
+
+.live-summary-card {
+  background: #020b3b;
+  color: #ffffff;
+  border-radius: 18px;
+  padding: 26px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: fit-content;
+  position: sticky;
+  top: 95px;
+  box-shadow: 0 14px 32px rgba(2, 11, 59, 0.22);
+}
+
+.live-tag {
+  background: rgba(245, 158, 11, 0.16);
+  color: #f59e0b;
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 5px 12px;
+  border-radius: 6px;
+  display: inline-block;
+  width: fit-content;
+  margin-bottom: 14px;
+}
+
+.live-summary-card h3 {
+  font-size: 1.32rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin-bottom: 18px;
+}
+
+.summary-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+  font-size: 0.92rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  padding-bottom: 18px;
+}
+
+.s-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.s-line strong {
+  color: #ffffff;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.summary-traveler-note {
+  padding-top: 6px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.14);
+  color: #93c5fd;
+  font-size: 0.84rem;
+}
+
+.grand-total-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin-bottom: 20px;
+}
+
+.grand-total-box strong {
+  color: #f59e0b;
+  font-size: 1.55rem;
+  font-weight: 800;
+}
+
+.summary-finish-btn {
+  background: #1d5ce6;
+  color: #ffffff;
+  border: none;
+  width: 100%;
+  padding: 13px 18px;
+  border-radius: 12px;
+  font-weight: 800;
+  font-size: 0.96rem;
+  cursor: pointer;
+  text-align: center;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.summary-finish-btn:hover {
+  background: #1545b8;
+  transform: translateY(-1px);
 }

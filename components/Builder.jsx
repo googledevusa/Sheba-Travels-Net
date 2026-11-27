@@ -1,159 +1,249 @@
 'use client';
 
-import { useState } from 'react';
-import {
-  UMRAH_PLANS,
-  FLIGHT_OPTIONS,
-  VISA_OPTIONS,
-  HOTEL_OPTIONS,
-  MAKKAH_ZIYARAH,
-  MADINAH_ZIYARAH,
-  TRANSFER_OPTIONS,
-} from '@/lib/data';
+import { useState, useMemo } from 'react';
 import { useLanguage } from '@/lib/LanguageContext';
+
+const DURATIONS = [
+  { id: '7d', labelBn: '৭ দিনের পরিকল্পনা', labelEn: '7 Days Plan', descBn: 'সংক্ষিপ্ত ওমরাহ সফর', descEn: 'Short Umrah trip', price: 36000 },
+  { id: '10d', labelBn: '১০ দিনের পরিকল্পনা', labelEn: '10 Days Plan', descBn: 'স্ট্যান্ডার্ড ওমরাহ সফর', descEn: 'Standard Umrah trip', price: 45000 },
+  { id: '14d', labelBn: '১৪ দিনের পরিকল্পনা', labelEn: '14 Days Plan', descBn: 'পূর্ণাঙ্গ মক্কা ও মদিনা সফর', descEn: 'Complete Makkah & Madinah stay', price: 56000 },
+];
+
+const FLIGHTS = [
+  { id: 'transit', labelBn: 'ট্রানজিট ফ্লাইট', labelEn: 'Transit Flight', descBn: 'সাশ্রয়ী এয়ারলাইন অপশন', descEn: 'Budget-friendly airline option', price: 85000 },
+  { id: 'direct', labelBn: 'ডাইরেক্ট ফ্লাইট', labelEn: 'Direct Flight', descBn: 'সরাসরি ঢাকা – জেদ্দা/মদিনা', descEn: 'Direct Dhaka – Jeddah/Madinah', price: 105000 },
+];
+
+const VISAS = [
+  { id: 'umrah_ins', labelBn: 'ইন্স্যুরেন্সসহ ওমরাহ ভিসা', labelEn: 'Umrah Visa with Insurance', descBn: 'সৌদি ওমরাহ ভিসা ও হেলথ ইন্স্যুরেন্স', descEn: 'Saudi Umrah visa & health insurance', price: 18000 },
+  { id: 'tourist_ins', labelBn: 'ট্যুরিস্ট / মাল্টিপল ভিসা', labelEn: 'Tourist / Multiple Visa', descBn: '১ বছর মেয়াদী ভিসা ও ইন্স্যুরেন্স', descEn: '1-year validity visa & insurance', price: 24000 },
+];
+
+const MAKKAH_HOTELS = [
+  { id: 'makkah_std', labelBn: 'মক্কা ৩★ স্ট্যান্ডার্ড হোটেল', labelEn: 'Makkah 3★ Standard Hotel', descBn: 'হারাম শরীফ থেকে ৬০০-৮০০ মিটার', descEn: '600-800m from Haram', price: 0 },
+  { id: 'makkah_4', labelBn: 'মক্কা ৪★ প্রিমিয়াম হোটেল', labelEn: 'Makkah 4★ Premium Hotel', descBn: 'হারাম শরীফ থেকে ২৫০-৪০০ মিটার', descEn: '250-400m from Haram', price: 14000 },
+  { id: 'makkah_5', labelBn: 'মক্কা ৫★ ক্লক টাওয়ার / হারাম ভিউ', labelEn: 'Makkah 5★ Clock Tower / Haram View', descBn: '০ মিটার হারাম চত্বর সংলগ্ন', descEn: '0m adjacent to Haram courtyard', price: 32000 },
+];
+
+const MADINAH_HOTELS = [
+  { id: 'madinah_std', labelBn: 'মদিনা ৩★ স্ট্যান্ডার্ড হোটেল', labelEn: 'Madinah 3★ Standard Hotel', descBn: 'মসজিদে নববী থেকে ৩০০-৫০০ মিটার', descEn: '300-500m from Masjid an-Nabawi', price: 0 },
+  { id: 'madinah_4', labelBn: 'মদিনা ৪★ প্রিমিয়াম হোটেল', labelEn: 'Madinah 4★ Premium Hotel', descBn: 'মসজিদে নববী থেকে ১৫০-২৫০ মিটার', descEn: '150-250m from Masjid an-Nabawi', price: 11000 },
+  { id: 'madinah_5', labelBn: 'মদিনা ৫★ মার্কাজিয়া হোটেল', labelEn: 'Madinah 5★ Markazia Hotel', descBn: 'মসজিদে নববীর একদম নিকটে', descEn: 'Steps from Masjid an-Nabawi', price: 24000 },
+];
+
+const ROOM_SHARING = [
+  { id: 'quad', labelBn: '৪ বেড শেয়ারিং (Quad)', labelEn: 'Quad Sharing (4 Beds)', descBn: 'প্রতি রুমে ৪ জন', descEn: '4 pilgrims per room', price: 0 },
+  { id: 'triple', labelBn: '৩ বেড শেয়ারিং (Triple)', labelEn: 'Triple Sharing (3 Beds)', descBn: 'প্রতি রুমে ৩ জন', descEn: '3 pilgrims per room', price: 7000 },
+  { id: 'double', labelBn: '২ বেড প্রাইভেট (Double)', labelEn: 'Double Private (2 Beds)', descBn: 'দম্পতি বা পরিবারের জন্য', descEn: 'Ideal for couples or families', price: 16000 },
+];
+
+const TRANSPORTS = [
+  { id: 'bus', labelBn: 'গ্রুপ এসি বাস ট্রান্সফার', labelEn: 'Group AC Bus Transfer', descBn: 'জেদ্দা – মক্কা – মদিনা এসি বাস', descEn: 'Jeddah – Makkah – Madinah AC bus', price: 0 },
+  { id: 'private_car', labelBn: 'প্রাইভেট জিএমসি / কার', labelEn: 'Private GMC / Car', descBn: 'পরিবারের জন্য আলাদা গাড়ি', descEn: 'Dedicated private vehicle', price: 12000 },
+  { id: 'haramain_train', labelBn: 'হারামাইন হাই-স্পিড ট্রেন', labelEn: 'Haramain High-Speed Train', descBn: 'মক্কা ↔ মদিনা বুলেট ট্রেন', descEn: 'Makkah ↔ Madinah bullet train', price: 9500 },
+];
+
+const MEAL_PLANS = [
+  { id: 'no_meal', labelBn: 'খাবার ব্যতীত (Room Only)', labelEn: 'Room Only (No Meals)', descBn: 'নিজস্ব ব্যবস্থাপনায় খাবার', descEn: 'Meals on your own', price: 0 },
+  { id: 'breakfast', labelBn: 'সকালের নাশতা (Breakfast)', labelEn: 'Daily Breakfast', descBn: 'হোটেল বুফে ব্রেকফাস্ট', descEn: 'Hotel buffet breakfast', price: 6500 },
+  { id: 'full_board', labelBn: 'বাংলাদেশি ৩ বেলা খাবার', labelEn: '3 Bangladeshi Meals Daily', descBn: 'সকাল, দুপুর ও রাতের খাবার', descEn: 'Breakfast, lunch & dinner', price: 14500 },
+];
+
+const ZIYARAH_OPTIONS = [
+  { id: 'standard_ziyarah', labelBn: 'মক্কা ও মদিনা ঐতিহাসিক জিয়ারাহ', labelEn: 'Makkah & Madinah Historical Ziyarah', descBn: 'গাইডসহ প্রধান জিয়ারাহ স্থানসমূহ', descEn: 'Guided visit to key historical sites', price: 0 },
+  { id: 'extended_taif', labelBn: 'তায়েফ ও বদরসহ বিশেষ জিয়ারাহ', labelEn: 'Extended Ziyarah (Taif & Badr)', descBn: 'তায়েফ ও বদর প্রান্তর ভ্রমণ', descEn: 'Includes Taif & Badr excursion', price: 6500 },
+];
+
+const GUIDE_OPTIONS = [
+  { id: 'group_muallim', labelBn: 'অভিজ্ঞ মুয়াল্লিম ও গ্রুপ গাইড', labelEn: 'Experienced Muallim & Group Guide', descBn: 'ওমরাহ পালনে সার্বক্ষণিক দিকনির্দেশনা', descEn: 'Step-by-step Umrah guidance', price: 0 },
+  { id: 'dedicated_muallim', labelBn: 'পার্সোনাল ডেডিকেটেড মুয়াল্লিম', labelEn: 'Personal Dedicated Muallim', descBn: 'আপনার পরিবারের জন্য আলাদা আলেম গাইড', descEn: 'Private scholar guide for your family', price: 15000 },
+];
+
+const TOTAL_STEPS = 11;
 
 export default function Builder() {
   const { lang } = useLanguage();
   const [step, setStep] = useState(1);
 
-  const [planId, setPlanId] = useState('7d');
-  const [adults, setAdults] = useState(1);
-  const [childrenCount, setChildrenCount] = useState(0);
-  const [infants, setInfants] = useState(0);
-
+  const [durationId, setDurationId] = useState('7d');
   const [flightId, setFlightId] = useState('transit');
-  const [businessClass, setBusinessClass] = useState(false);
-  const [visaId, setVisaId] = useState('regular_visa');
-  const [hotelId, setHotelId] = useState('3star');
-  const [catering, setCatering] = useState(false);
+  const [visaId, setVisaId] = useState('umrah_ins');
+  const [makkahHotelId, setMakkahHotelId] = useState('makkah_std');
+  const [madinahHotelId, setMadinahHotelId] = useState('madinah_std');
+  const [roomId, setRoomId] = useState('quad');
+  const [transportId, setTransportId] = useState('bus');
+  const [mealId, setMealId] = useState('no_meal');
+  const [ziyarahId, setZiyarahId] = useState('standard_ziyarah');
+  const [guideId, setGuideId] = useState('group_muallim');
 
-  const [makkahZiyarahId, setMakkahZiyarahId] = useState('none');
-  const [madinahZiyarahId, setMadinahZiyarahId] = useState('none');
-  const [transferId, setTransferId] = useState('none');
+  const [adults, setAdults] = useState(1);
 
-  const [fullTimeCar, setFullTimeCar] = useState(false);
-  const [carHours, setCarHours] = useState(5);
-  const [teamLeader, setTeamLeader] = useState(false);
-
-  const [contactForm, setContactForm] = useState({
+  const [contact, setContact] = useState({
     name: '',
     phone: '',
     email: '',
-    address: '',
+    travelMonth: '',
+    notes: '',
   });
   const [submitting, setSubmitting] = useState(false);
-  const [successMsg, setSuccessMsg] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
-  const selectedPlan = UMRAH_PLANS.find((p) => p.id === planId) || UMRAH_PLANS[0];
-  const selectedFlight = FLIGHT_OPTIONS.find((f) => f.id === flightId) || FLIGHT_OPTIONS[0];
-  const selectedVisa = VISA_OPTIONS.find((v) => v.id === visaId) || VISA_OPTIONS[0];
-  const selectedHotel = HOTEL_OPTIONS.find((h) => h.id === hotelId) || HOTEL_OPTIONS[0];
-  const selectedMakkah = MAKKAH_ZIYARAH.find((m) => m.id === makkahZiyarahId) || MAKKAH_ZIYARAH[0];
-  const selectedMadinah = MADINAH_ZIYARAH.find((m) => m.id === madinahZiyarahId) || MADINAH_ZIYARAH[0];
-  const selectedTransfer = TRANSFER_OPTIONS.find((t) => t.id === transferId) || TRANSFER_OPTIONS[0];
+  const selectedDuration = DURATIONS.find((i) => i.id === durationId) || DURATIONS[0];
+  const selectedFlight = FLIGHTS.find((i) => i.id === flightId) || FLIGHTS[0];
+  const selectedVisa = VISAS.find((i) => i.id === visaId) || VISAS[0];
+  const selectedMakkah = MAKKAH_HOTELS.find((i) => i.id === makkahHotelId) || MAKKAH_HOTELS[0];
+  const selectedMadinah = MADINAH_HOTELS.find((i) => i.id === madinahHotelId) || MADINAH_HOTELS[0];
+  const selectedRoom = ROOM_SHARING.find((i) => i.id === roomId) || ROOM_SHARING[0];
+  const selectedTransport = TRANSPORTS.find((i) => i.id === transportId) || TRANSPORTS[0];
+  const selectedMeal = MEAL_PLANS.find((i) => i.id === mealId) || MEAL_PLANS[0];
+  const selectedZiyarah = ZIYARAH_OPTIONS.find((i) => i.id === ziyarahId) || ZIYARAH_OPTIONS[0];
+  const selectedGuide = GUIDE_OPTIONS.find((i) => i.id === guideId) || GUIDE_OPTIONS[0];
 
-  const payingPax = Math.max(1, adults + childrenCount);
-  const totalDays = selectedPlan.days;
+  const { lineItems, perAdultTotal, grandTotal } = useMemo(() => {
+    const items = [
+      {
+        label: lang === 'bn' ? selectedDuration.labelBn : selectedDuration.labelEn,
+        amount: selectedDuration.price,
+      },
+      {
+        label: lang === 'bn' ? selectedFlight.labelBn : selectedFlight.labelEn,
+        amount: selectedFlight.price,
+      },
+      {
+        label: lang === 'bn' ? selectedVisa.labelBn : selectedVisa.labelEn,
+        amount: selectedVisa.price,
+      },
+      ...(selectedMakkah.price > 0
+        ? [{ label: lang === 'bn' ? selectedMakkah.labelBn : selectedMakkah.labelEn, amount: selectedMakkah.price }]
+        : []),
+      ...(selectedMadinah.price > 0
+        ? [{ label: lang === 'bn' ? selectedMadinah.labelBn : selectedMadinah.labelEn, amount: selectedMadinah.price }]
+        : []),
+      ...(selectedRoom.price > 0
+        ? [{ label: lang === 'bn' ? selectedRoom.labelBn : selectedRoom.labelEn, amount: selectedRoom.price }]
+        : []),
+      ...(selectedTransport.price > 0
+        ? [{ label: lang === 'bn' ? selectedTransport.labelBn : selectedTransport.labelEn, amount: selectedTransport.price }]
+        : []),
+      ...(selectedMeal.price > 0
+        ? [{ label: lang === 'bn' ? selectedMeal.labelBn : selectedMeal.labelEn, amount: selectedMeal.price }]
+        : []),
+      ...(selectedZiyarah.price > 0
+        ? [{ label: lang === 'bn' ? selectedZiyarah.labelBn : selectedZiyarah.labelEn, amount: selectedZiyarah.price }]
+        : []),
+      ...(selectedGuide.price > 0
+        ? [{ label: lang === 'bn' ? selectedGuide.labelBn : selectedGuide.labelEn, amount: selectedGuide.price }]
+        : []),
+    ];
 
-  const flightCost = (selectedFlight.price + (businessClass ? 50000 : 0)) * payingPax;
-  const visaCost = selectedVisa.price * (payingPax + infants);
-  const hotelCost = selectedHotel.pricePerNight * selectedPlan.nights * payingPax;
-  const cateringCost = catering ? 1400 * totalDays * payingPax : 0;
-  const makkahCost = selectedMakkah.price;
-  const madinahCost = selectedMadinah.price;
-  const transferCost = selectedTransfer.price;
-  const carCost = fullTimeCar ? 900 * carHours : 0;
-  const leaderCost = teamLeader ? 10000 : 0;
+    const singleAdultCost = items.reduce((sum, item) => sum + item.amount, 0);
 
-  const grandTotal =
-    flightCost +
-    visaCost +
-    hotelCost +
-    cateringCost +
-    makkahCost +
-    madinahCost +
-    transferCost +
-    carCost +
-    leaderCost;
+    return {
+      lineItems: items,
+      perAdultTotal: singleAdultCost,
+      grandTotal: singleAdultCost * adults,
+    };
+  }, [
+    lang,
+    selectedDuration,
+    selectedFlight,
+    selectedVisa,
+    selectedMakkah,
+    selectedMadinah,
+    selectedRoom,
+    selectedTransport,
+    selectedMeal,
+    selectedZiyarah,
+    selectedGuide,
+    adults,
+  ]);
 
-  const handleFinalSubmit = async (e) => {
+  const formatBDT = (amount) => `৳${Number(amount || 0).toLocaleString('en-US')}`;
+
+  const handleSubmitQuote = async (e) => {
     e.preventDefault();
+    setSubmitError('');
     setSubmitting(true);
 
     try {
-      const res = await fetch('/api/send-umrah-quote', {
+      const res = await fetch('/api/send-quote', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          ...contactForm,
-          grandTotal,
-          packageDetails: {
-            plan: selectedPlan.label[lang],
-            adults,
-            children: childrenCount,
-            infants,
-            flight: selectedFlight.label[lang],
-            businessClass,
-            visa: selectedVisa.label[lang],
-            hotel: selectedHotel.label[lang],
-            catering: catering ? (lang === 'bn' ? 'হ্যাঁ (৩ বেলা)' : 'Yes (3 Meals)') : 'No',
-            makkahZiyarah: selectedMakkah.title[lang],
-            madinahZiyarah: selectedMadinah.title[lang],
-            transfer: selectedTransfer.label[lang],
-            car: fullTimeCar ? `${carHours} hrs` : 'No',
-            teamLeader: teamLeader ? 'Yes' : 'No',
+          contact,
+          summary: {
+            duration: lang === 'bn' ? selectedDuration.labelBn : selectedDuration.labelEn,
+            flight: lang === 'bn' ? selectedFlight.labelBn : selectedFlight.labelEn,
+            visa: lang === 'bn' ? selectedVisa.labelBn : selectedVisa.labelEn,
+            makkahHotel: lang === 'bn' ? selectedMakkah.labelBn : selectedMakkah.labelEn,
+            madinahHotel: lang === 'bn' ? selectedMadinah.labelBn : selectedMadinah.labelEn,
+            room: lang === 'bn' ? selectedRoom.labelBn : selectedRoom.labelEn,
+            transport: lang === 'bn' ? selectedTransport.labelBn : selectedTransport.labelEn,
+            meal: lang === 'bn' ? selectedMeal.labelBn : selectedMeal.labelEn,
+            ziyarah: lang === 'bn' ? selectedZiyarah.labelBn : selectedZiyarah.labelEn,
+            guide: lang === 'bn' ? selectedGuide.labelBn : selectedGuide.labelEn,
+            travelers: `${adults} ${adults > 1 ? 'Adults' : 'Adult'}`,
+            perAdultTotal: formatBDT(perAdultTotal),
+            grandTotal: formatBDT(grandTotal),
           },
+          lang,
         }),
       });
 
-      const result = await res.json();
-      if (result.success) {
-        setSuccessMsg(true);
-      } else {
-        alert(lang === 'bn' ? 'ইমেইল পাঠাতে সমস্যা হয়েছে।' : 'Failed to send email.');
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Failed to submit package request');
       }
+
+      setSubmitted(true);
     } catch (err) {
-      alert(lang === 'bn' ? 'নেটওয়ার্ক ত্রুটি হয়েছে।' : 'Network error occurred.');
+      setSubmitError(
+        lang === 'bn'
+          ? `দুঃখিত, তথ্য পাঠানো যায়নি: ${err.message}`
+          : `Failed to send quote request: ${err.message}`
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
-  const stepTitles =
-    lang === 'bn'
-      ? [
-          'ওমরাহর ধরন',
-          'মানুষের সংখ্যা',
-          'এয়ার টিকিট',
-          'ভিসা',
-          'হোটেল',
-          'ক্যাটারিং / খাবার',
-          'মক্কা জিয়ারাহ',
-          'মদিনা জিয়ারাহ',
-          'এয়ারপোর্ট ট্রান্সফার',
-          'সার্বক্ষণিক গাড়ি',
-          'সারাংশ, যোগাযোগ ও সাবমিট',
-        ]
-      : [
-          'Umrah Type',
-          'Number of People',
-          'Air Ticket',
-          'Visa',
-          'Hotel',
-          'Catering',
-          'Makkah Ziyarah',
-          'Madinah Ziyarah',
-          'Airport Transfer',
-          'Full-Time Car',
-          'Summary, Contact & Submit',
-        ];
-
-  const isFinalStep = step === 11;
+  const renderRadioOptions = (options, selectedValue, onSelect) => (
+    <div className="option-cards-grid">
+      {options.map((opt) => {
+        const isSelected = selectedValue === opt.id;
+        return (
+          <label
+            key={opt.id}
+            className={`select-card ${isSelected ? 'selected' : ''}`}
+            onClick={() => {
+              onSelect(opt.id);
+              setSubmitted(false);
+            }}
+          >
+            <input
+              type="radio"
+              checked={isSelected}
+              onChange={() => {
+                onSelect(opt.id);
+                setSubmitted(false);
+              }}
+            />
+            <div>
+              <strong>{lang === 'bn' ? opt.labelBn : opt.labelEn}</strong>
+              <span>{lang === 'bn' ? opt.descBn : opt.descEn}</span>
+            </div>
+          </label>
+        );
+      })}
+    </div>
+  );
 
   return (
     <section id="builder" className="section-spacer">
       <div className="container">
         <div className="builder-outer-card">
+          {/* Header */}
           <div className="builder-header-top">
             <div>
               <span className="planner-pill">NEXT TAWAF UMRAH PLANNER</span>
@@ -164,536 +254,322 @@ export default function Builder() {
               </h2>
               <p>
                 {lang === 'bn'
-                  ? 'ধাপে ধাপে আপনার পছন্দ অনুযায়ী সেবা নির্বাচন করুন; প্যাকেজ মূল্য ও সারাংশ শেষ ধাপে দেখানো হবে'
-                  : 'Select your preferred services step by step; pricing summary is shown at the final step'}
+                  ? 'ধাপে ধাপে আপনার পছন্দ অনুযায়ী সেবা নির্বাচন করুন; ডানপাশে লাইভ মূল্য ও সারাংশ দেখুন'
+                  : 'Select your preferred services step-by-step and view live pricing on the right'}
               </p>
             </div>
+
             <div className="step-indicator-text">
-              {lang === 'bn' ? `ধাপ ${step} / ১১` : `Step ${step} / 11`} •{' '}
-              <strong>{stepTitles[step - 1]}</strong>
+              {lang === 'bn'
+                ? `ধাপ ${step} / ${TOTAL_STEPS}`
+                : `Step ${step} of ${TOTAL_STEPS}`}
             </div>
           </div>
 
+          {/* Progress Bar */}
           <div className="progress-track">
-            <div className="progress-fill" style={{ width: `${(step / 11) * 100}%` }} />
+            <div
+              className="progress-fill"
+              style={{ width: `${Math.round((step / TOTAL_STEPS) * 100)}%` }}
+            />
           </div>
 
-       
-
-          <div className={`builder-main-grid ${!isFinalStep ? 'single-column-builder' : ''}`}>
+          {/* Main 2-Column Grid: Step Selector (Left) + Live Summary (Right) */}
+          <div className="builder-main-grid">
+            {/* LEFT: Step-by-step Builder Box */}
             <div className="builder-step-box">
-              {/* Step 1 */}
-              {step === 1 && (
-                <div>
-                  <h3>{lang === 'bn' ? 'ধাপ ১: ওমরাহর ধরন নির্বাচন করুন' : 'Step 1: Select Umrah Type'}</h3>
-                  <div className="option-cards-grid">
-                    {UMRAH_PLANS.map((plan) => (
-                      <label
-                        key={plan.id}
-                        className={`select-card ${planId === plan.id ? 'selected' : ''}`}
-                        onClick={() => setPlanId(plan.id)}
-                      >
-                        <input type="radio" checked={planId === plan.id} readOnly />
-                        <div>
-                          <strong>{plan.label[lang]}</strong>
-                          <span>
-                            {lang === 'bn' ? `${plan.nights} রাত অবস্থান` : `${plan.nights} nights stay`}
-                          </span>
-                        </div>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              )}
+              <div>
+                {step === 1 && (
+                  <>
+                    <h3>
+                      {lang === 'bn'
+                        ? '১. সফরের সময়কাল নির্বাচন করুন'
+                        : '1. Choose Trip Duration'}
+                    </h3>
+                    {renderRadioOptions(DURATIONS, durationId, setDurationId)}
+                  </>
+                )}
 
-              {/* Step 2 */}
-              {step === 2 && (
-                <div>
-                  <h3>{lang === 'bn' ? 'ধাপ ২: যাত্রীর সংখ্যা' : 'Step 2: Number of Travelers'}</h3>
-                  <div className="counter-grid">
-                    <div className="counter-card">
-                      <div>
-                        <strong>{lang === 'bn' ? 'প্রাপ্তবয়স্ক (Adult)' : 'Adult'}</strong>
-                        <span>{lang === 'bn' ? '১২+ বছর' : '12+ years'}</span>
-                      </div>
-                      <div className="counter-controls">
-                        <button type="button" onClick={() => setAdults(Math.max(1, adults - 1))}>-</button>
-                        <span>{adults}</span>
-                        <button type="button" onClick={() => setAdults(adults + 1)}>+</button>
+                {step === 2 && (
+                  <>
+                    <h3>
+                      {lang === 'bn'
+                        ? '২. ফ্লাইটের ধরন নির্বাচন করুন'
+                        : '2. Select Flight Type'}
+                    </h3>
+                    {renderRadioOptions(FLIGHTS, flightId, setFlightId)}
+                  </>
+                )}
+
+                {step === 3 && (
+                  <>
+                    <h3>
+                      {lang === 'bn'
+                        ? '৩. ভিসা ও ইন্স্যুরেন্স নির্বাচন করুন'
+                        : '3. Select Visa & Insurance'}
+                    </h3>
+                    {renderRadioOptions(VISAS, visaId, setVisaId)}
+                  </>
+                )}
+
+                {step === 4 && (
+                  <>
+                    <h3>
+                      {lang === 'bn'
+                        ? '৪. মক্কায় হোটেলের মান নির্বাচন করুন'
+                        : '4. Choose Makkah Hotel'}
+                    </h3>
+                    {renderRadioOptions(MAKKAH_HOTELS, makkahHotelId, setMakkahHotelId)}
+                  </>
+                )}
+
+                {step === 5 && (
+                  <>
+                    <h3>
+                      {lang === 'bn'
+                        ? '৫. মদিনায় হোটেলের মান নির্বাচন করুন'
+                        : '5. Choose Madinah Hotel'}
+                    </h3>
+                    {renderRadioOptions(MADINAH_HOTELS, madinahHotelId, setMadinahHotelId)}
+                  </>
+                )}
+
+                {step === 6 && (
+                  <>
+                    <h3>
+                      {lang === 'bn'
+                        ? '৬. রুম শেয়ারিং ধরন নির্বাচন করুন'
+                        : '6. Select Room Sharing'}
+                    </h3>
+                    {renderRadioOptions(ROOM_SHARING, roomId, setRoomId)}
+                  </>
+                )}
+
+                {step === 7 && (
+                  <>
+                    <h3>
+                      {lang === 'bn'
+                        ? '৭. সৌদি আরবে যাতায়াত ব্যবস্থা'
+                        : '7. Saudi Local Transport'}
+                    </h3>
+                    {renderRadioOptions(TRANSPORTS, transportId, setTransportId)}
+                  </>
+                )}
+
+                {step === 8 && (
+                  <>
+                    <h3>
+                      {lang === 'bn'
+                        ? '৮. খাবার প্যাকেজ নির্বাচন করুন'
+                        : '8. Select Meal Plan'}
+                    </h3>
+                    {renderRadioOptions(MEAL_PLANS, mealId, setMealId)}
+                  </>
+                )}
+
+                {step === 9 && (
+                  <>
+                    <h3>
+                      {lang === 'bn'
+                        ? '৯. জিয়ারাহ প্যাকেজ নির্বাচন করুন'
+                        : '9. Choose Ziyarah Package'}
+                    </h3>
+                    {renderRadioOptions(ZIYARAH_OPTIONS, ziyarahId, setZiyarahId)}
+                  </>
+                )}
+
+                {step === 10 && (
+                  <>
+                    <h3>
+                      {lang === 'bn'
+                        ? '১০. মুয়াল্লিম ও যাত্রী সংখ্যা নির্ধারণ করুন'
+                        : '10. Muallim Guide & Travelers'}
+                    </h3>
+                    {renderRadioOptions(GUIDE_OPTIONS, guideId, setGuideId)}
+
+                    <div className="counter-grid">
+                      <div className="counter-card">
+                        <div>
+                          <strong>{lang === 'bn' ? 'যাত্রী সংখ্যা' : 'Travelers'}</strong>
+                          <span>{lang === 'bn' ? 'মোট ভ্রমণকারী' : 'Total pilgrims'}</span>
+                        </div>
+                        <div className="counter-controls">
+                          <button type="button" onClick={() => setAdults(Math.max(1, adults - 1))}>
+                            −
+                          </button>
+                          <strong>{adults}</strong>
+                          <button type="button" onClick={() => setAdults(adults + 1)}>
+                            +
+                          </button>
+                        </div>
                       </div>
                     </div>
+                  </>
+                )}
 
-                    <div className="counter-card">
-                      <div>
-                        <strong>{lang === 'bn' ? 'শিশু (Child)' : 'Child'}</strong>
-                        <span>{lang === 'bn' ? '২–১১ বছর' : '2–11 years'}</span>
-                      </div>
-                      <div className="counter-controls">
-                        <button type="button" onClick={() => setChildrenCount(Math.max(0, childrenCount - 1))}>-</button>
-                        <span>{childrenCount}</span>
-                        <button type="button" onClick={() => setChildrenCount(childrenCount + 1)}>+</button>
-                      </div>
-                    </div>
+                {step === 11 && (
+                  <>
+                    <h3>
+                      {lang === 'bn'
+                        ? '১১. আপনার যোগাযোগের তথ্য দিন'
+                        : '11. Share Your Contact Details'}
+                    </h3>
 
-                    <div className="counter-card">
-                      <div>
-                        <strong>{lang === 'bn' ? 'ইনফ্যান্ট (Infant)' : 'Infant'}</strong>
-                        <span>{lang === 'bn' ? '০–২ বছর' : '0–2 years'}</span>
+                    {submitted ? (
+                      <div className="portal-success-box">
+                        <h4>
+                          ✓{' '}
+                          {lang === 'bn'
+                            ? 'আপনার কাস্টম ওমরাহ প্যাকেজ রিকোয়েস্ট সফলভাবে পাঠানো হয়েছে!'
+                            : 'Your Custom Umrah Package Request Has Been Sent!'}
+                        </h4>
+                        <p>
+                          {lang === 'bn'
+                            ? 'আমাদের প্রতিনিধি শীঘ্রই আপনার সাথে যোগাযোগ করবেন এবং বিস্তারিত কোটেশন পাঠাবেন।'
+                            : 'Our Umrah specialist will contact you shortly with your finalized itinerary and quote.'}
+                        </p>
                       </div>
-                      <div className="counter-controls">
-                        <button type="button" onClick={() => setInfants(Math.max(0, infants - 1))}>-</button>
-                        <span>{infants}</span>
-                        <button type="button" onClick={() => setInfants(infants + 1)}>+</button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
+                    ) : (
+                      <form onSubmit={handleSubmitQuote} className="builder-final-form">
+                        <div className="flight-contact-grid">
+                          <div>
+                            <label>{lang === 'bn' ? 'আপনার নাম *' : 'Full Name *'}</label>
+                            <input
+                              type="text"
+                              required
+                              value={contact.name}
+                              onChange={(e) => setContact({ ...contact, name: e.target.value })}
+                              placeholder={lang === 'bn' ? 'পূর্ণ নাম লিখুন' : 'Enter full name'}
+                            />
+                          </div>
 
-              {/* Step 3 */}
-              {step === 3 && (
-                <div>
-                  <h3>{lang === 'bn' ? 'ধাপ ৩: এয়ার টিকিট' : 'Step 3: Air Ticket'}</h3>
-                  <div className="option-cards-grid">
-                    {FLIGHT_OPTIONS.map((f) => (
-                      <label
-                        key={f.id}
-                        className={`select-card ${flightId === f.id ? 'selected' : ''}`}
-                        onClick={() => setFlightId(f.id)}
-                      >
-                        <input type="radio" checked={flightId === f.id} readOnly />
-                        <div>
-                          <strong>{f.label[lang]}</strong>
-                          <span>{f.desc?.[lang] || ''}</span>
+                          <div>
+                            <label>
+                              {lang === 'bn' ? 'ফোন / হোয়াটসঅ্যাপ নম্বর *' : 'Phone / WhatsApp *'}
+                            </label>
+                            <input
+                              type="tel"
+                              required
+                              value={contact.phone}
+                              onChange={(e) => setContact({ ...contact, phone: e.target.value })}
+                              placeholder="+880 1XXX-XXXXXX"
+                            />
+                          </div>
+
+                          <div>
+                            <label>{lang === 'bn' ? 'ইমেইল ঠিকানা *' : 'Email Address *'}</label>
+                            <input
+                              type="email"
+                              required
+                              value={contact.email}
+                              onChange={(e) => setContact({ ...contact, email: e.target.value })}
+                              placeholder="you@example.com"
+                            />
+                          </div>
+
+                          <div>
+                            <label>
+                              {lang === 'bn' ? 'সম্ভাব্য ভ্রমণের মাস' : 'Preferred Travel Month'}
+                            </label>
+                            <input
+                              type="text"
+                              value={contact.travelMonth}
+                              onChange={(e) =>
+                                setContact({ ...contact, travelMonth: e.target.value })
+                              }
+                              placeholder={lang === 'bn' ? 'যেমন: ডিসেম্বর ২০২৬' : 'e.g. December 2026'}
+                            />
+                          </div>
                         </div>
-                      </label>
-                    ))}
-                  </div>
 
-                  <label
-                    className={`select-card ${businessClass ? 'selected' : ''}`}
-                    style={{ marginTop: '14px' }}
-                    onClick={() => setBusinessClass(!businessClass)}
-                  >
-                    <input type="checkbox" checked={businessClass} readOnly />
-                    <div>
-                      <strong>
-                        {lang === 'bn' ? 'বিজনেস ক্লাস আপগ্রেড' : 'Business Class Upgrade'}
-                      </strong>
-                      <span>
-                        {lang === 'bn'
-                          ? 'অতিরিক্ত আরাম ও লাউঞ্জ সুবিধা'
-                          : 'Priority boarding & lounge access'}
-                      </span>
-                    </div>
-                  </label>
-                </div>
-              )}
+                        {submitError && <div className="portal-error-box">{submitError}</div>}
 
-              {/* Step 4 */}
-              {step === 4 && (
-                <div>
-                  <h3>{lang === 'bn' ? 'ধাপ ৪: ভিসা নির্বাচন' : 'Step 4: Visa Option'}</h3>
-                  <div className="option-cards-grid">
-                    {VISA_OPTIONS.map((v) => (
-                      <label
-                        key={v.id}
-                        className={`select-card ${visaId === v.id ? 'selected' : ''}`}
-                        onClick={() => setVisaId(v.id)}
-                      >
-                        <input type="radio" checked={visaId === v.id} readOnly />
-                        <div>
-                          <strong>{v.label[lang]}</strong>
+                        <div style={{ marginTop: '16px' }}>
+                          <button
+                            type="submit"
+                            disabled={submitting}
+                            className="summary-finish-btn"
+                          >
+                            {submitting
+                              ? lang === 'bn'
+                                ? 'পাঠানো হচ্ছে...'
+                                : 'Submitting...'
+                              : lang === 'bn'
+                              ? 'প্যাকেজ রিকোয়েস্ট পাঠান ✓'
+                              : 'Submit Umrah Package Request ✓'}
+                          </button>
                         </div>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              )}
+                      </form>
+                    )}
+                  </>
+                )}
+              </div>
 
-              {/* Step 5 */}
-              {step === 5 && (
-                <div>
-                  <h3>{lang === 'bn' ? 'ধাপ ৫: হোটেল ক্যাটাগরি' : 'Step 5: Hotel Category'}</h3>
-                  <div className="option-cards-stack">
-                    {HOTEL_OPTIONS.map((h) => (
-                      <label
-                        key={h.id}
-                        className={`select-card ${hotelId === h.id ? 'selected' : ''}`}
-                        onClick={() => setHotelId(h.id)}
-                      >
-                        <input type="radio" checked={hotelId === h.id} readOnly />
-                        <div>
-                          <strong>{h.label[lang]}</strong>
-                          <span>{h.desc?.[lang] || ''}</span>
-                        </div>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Step 6 */}
-              {step === 6 && (
-                <div>
-                  <h3>{lang === 'bn' ? 'ধাপ ৬: ক্যাটারিং / খাবার' : 'Step 6: Catering Meals'}</h3>
-                  <div className="option-cards-grid">
-                    <label className={`select-card ${catering ? 'selected' : ''}`} onClick={() => setCatering(true)}>
-                      <input type="radio" checked={catering} readOnly />
-                      <div>
-                        <strong>{lang === 'bn' ? 'হ্যাঁ (দিনে ৩ বেলা খাবার)' : 'Yes (3 Meals Daily)'}</strong>
-                      </div>
-                    </label>
-                    <label className={`select-card ${!catering ? 'selected' : ''}`} onClick={() => setCatering(false)}>
-                      <input type="radio" checked={!catering} readOnly />
-                      <div>
-                        <strong>{lang === 'bn' ? 'না' : 'No'}</strong>
-                      </div>
-                    </label>
-                  </div>
-                </div>
-              )}
-
-              {/* Step 7 */}
-              {step === 7 && (
-                <div>
-                  <h3>{lang === 'bn' ? 'ধাপ ৭: মক্কা জিয়ারাহ প্যাকেজ' : 'Step 7: Makkah Ziyarah'}</h3>
-                  <div className="option-cards-stack">
-                    {MAKKAH_ZIYARAH.map((pkg) => (
-                      <label
-                        key={pkg.id}
-                        className={`select-card ${makkahZiyarahId === pkg.id ? 'selected' : ''}`}
-                        onClick={() => setMakkahZiyarahId(pkg.id)}
-                      >
-                        <input type="radio" checked={makkahZiyarahId === pkg.id} readOnly />
-                        <div>
-                          <strong>{pkg.title[lang]}</strong>
-                          {pkg.places?.[lang]?.length > 0 && (
-                            <span>{pkg.places[lang].join(' • ')}</span>
-                          )}
-                        </div>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Step 8 */}
-              {step === 8 && (
-                <div>
-                  <h3>{lang === 'bn' ? 'ধাপ ৮: মদিনা জিয়ারাহ প্যাকেজ' : 'Step 8: Madinah Ziyarah'}</h3>
-                  <div className="option-cards-stack">
-                    {MADINAH_ZIYARAH.map((pkg) => (
-                      <label
-                        key={pkg.id}
-                        className={`select-card ${madinahZiyarahId === pkg.id ? 'selected' : ''}`}
-                        onClick={() => setMadinahZiyarahId(pkg.id)}
-                      >
-                        <input type="radio" checked={madinahZiyarahId === pkg.id} readOnly />
-                        <div>
-                          <strong>{pkg.title[lang]}</strong>
-                          {pkg.places?.[lang]?.length > 0 && (
-                            <span>{pkg.places[lang].join(' • ')}</span>
-                          )}
-                        </div>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Step 9 */}
-              {step === 9 && (
-                <div>
-                  <h3>{lang === 'bn' ? 'ধাপ ৯: এয়ারপোর্ট ট্রান্সফার' : 'Step 9: Airport Transfer'}</h3>
-                  <div className="option-cards-stack">
-                    {TRANSFER_OPTIONS.map((t) => (
-                      <label
-                        key={t.id}
-                        className={`select-card ${transferId === t.id ? 'selected' : ''}`}
-                        onClick={() => setTransferId(t.id)}
-                      >
-                        <input type="radio" checked={transferId === t.id} readOnly />
-                        <div>
-                          <strong>{t.label[lang]}</strong>
-                        </div>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Step 10 */}
-              {step === 10 && (
-                <div>
-                  <h3>
-                    {lang === 'bn'
-                      ? 'ধাপ ১০: সার্বক্ষণিক গাড়ি ও উমরা টিম লিডার'
-                      : 'Step 10: Full-Time Car & Team Leader'}
-                  </h3>
-                  <div className="option-cards-grid">
-                    <label className={`select-card ${fullTimeCar ? 'selected' : ''}`} onClick={() => setFullTimeCar(true)}>
-                      <input type="radio" checked={fullTimeCar} readOnly />
-                      <div>
-                        <strong>{lang === 'bn' ? 'হ্যাঁ, সার্বক্ষণিক গাড়ি' : 'Yes, Full-Time Car'}</strong>
-                      </div>
-                    </label>
-                    <label className={`select-card ${!fullTimeCar ? 'selected' : ''}`} onClick={() => setFullTimeCar(false)}>
-                      <input type="radio" checked={!fullTimeCar} readOnly />
-                      <div>
-                        <strong>{lang === 'bn' ? 'না' : 'No'}</strong>
-                      </div>
-                    </label>
-                  </div>
-
-                  {fullTimeCar && (
-                    <div className="counter-card" style={{ marginTop: '14px' }}>
-                      <div>
-                        <strong>{lang === 'bn' ? 'প্রয়োজনীয় ঘণ্টা' : 'Required Hours'}</strong>
-                      </div>
-                      <div className="counter-controls">
-                        <button type="button" onClick={() => setCarHours(Math.max(1, carHours - 1))}>-</button>
-                        <span>{carHours} {lang === 'bn' ? 'ঘণ্টা' : 'hrs'}</span>
-                        <button type="button" onClick={() => setCarHours(carHours + 1)}>+</button>
-                      </div>
-                    </div>
-                  )}
-
-                  <label
-                    className={`select-card ${teamLeader ? 'selected' : ''}`}
-                    style={{ marginTop: '14px' }}
-                    onClick={() => setTeamLeader(!teamLeader)}
-                  >
-                    <input type="checkbox" checked={teamLeader} readOnly />
-                    <div>
-                      <strong>{lang === 'bn' ? 'উমরা টিম লিডার প্রয়োজন' : 'Umrah Team Leader'}</strong>
-                    </div>
-                  </label>
-                </div>
-              )}
-
-              {/* Step 11: Contact Form */}
-              {step === 11 && (
-                <div>
-                  <h3>
-                    {lang === 'bn'
-                      ? 'ধাপ ১১: আপনার যোগাযোগের তথ্য দিন'
-                      : 'Step 11: Enter Your Contact Details'}
-                  </h3>
-                  {successMsg ? (
-                    <div
-                      style={{
-                        background: '#dcfce7',
-                        color: '#166534',
-                        padding: '20px',
-                        borderRadius: '12px',
-                        textAlign: 'center',
-                        marginTop: '14px',
-                      }}
-                    >
-                      <h3>
-                        ✓{' '}
-                        {lang === 'bn'
-                          ? 'রিকোয়েস্ট সফলভাবে জমা হয়েছে!'
-                          : 'Request Submitted Successfully!'}
-                      </h3>
-                      <p style={{ marginTop: '6px' }}>
-                        {lang === 'bn'
-                          ? 'আপনার প্যাকেজ সারাংশ ইমেইলে পাঠানো হয়েছে।'
-                          : 'Your package summary has been sent to your email.'}
-                      </p>
-                    </div>
-                  ) : (
-                    <form
-                      onSubmit={handleFinalSubmit}
-                      style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '14px' }}
-                    >
-                      <input
-                        type="text"
-                        required
-                        placeholder={lang === 'bn' ? 'পূর্ণ নাম *' : 'Full Name *'}
-                        value={contactForm.name}
-                        onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
-                        style={{ padding: '10px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
-                      />
-                      <input
-                        type="tel"
-                        required
-                        placeholder={lang === 'bn' ? 'মোবাইল / হোয়াটসঅ্যাপ নম্বর *' : 'Mobile / WhatsApp *'}
-                        value={contactForm.phone}
-                        onChange={(e) => setContactForm({ ...contactForm, phone: e.target.value })}
-                        style={{ padding: '10px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
-                      />
-                      <input
-                        type="email"
-                        required
-                        placeholder={lang === 'bn' ? 'ইমেইল ঠিকানা *' : 'Email Address *'}
-                        value={contactForm.email}
-                        onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
-                        style={{ padding: '10px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
-                      />
-                      <input
-                        type="text"
-                        placeholder={lang === 'bn' ? 'বর্তমান ঠিকানা (ঐচ্ছিক)' : 'Address (Optional)'}
-                        value={contactForm.address}
-                        onChange={(e) => setContactForm({ ...contactForm, address: e.target.value })}
-                        style={{ padding: '10px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
-                      />
-                      <button
-                        type="submit"
-                        disabled={submitting}
-                        style={{
-                          background: '#25d366',
-                          color: '#fff',
-                          border: 'none',
-                          padding: '12px',
-                          borderRadius: '8px',
-                          fontWeight: 800,
-                          cursor: 'pointer',
-                          marginTop: '6px',
-                        }}
-                      >
-                        {submitting
-                          ? lang === 'bn'
-                            ? 'পাঠানো হচ্ছে...'
-                            : 'Sending...'
-                          : lang === 'bn'
-                          ? 'প্যাকেজ রিকোয়েস্ট পাঠান ✓'
-                          : 'Confirm Request & Send Summary ✓'}
-                      </button>
-                    </form>
-                  )}
-                </div>
-              )}
-
-              {/* Navigation Buttons */}
+              {/* Step Navigation Buttons */}
               <div className="step-footer-actions">
                 <button
                   type="button"
                   className="btn-prev"
-                  onClick={() => setStep(Math.max(1, step - 1))}
                   disabled={step === 1}
+                  style={{ opacity: step === 1 ? 0.5 : 1 }}
+                  onClick={() => setStep((s) => Math.max(1, s - 1))}
                 >
-                  ← {lang === 'bn' ? 'পূর্ববর্তী' : 'Previous'}
+                  {lang === 'bn' ? '← পূর্ববর্তী ধাপ' : '← Previous'}
                 </button>
 
-                {step < 11 ? (
-                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                    {step === 10 && (
-                      <button
-                        type="button"
-                        className="btn-next"
-                        onClick={() => setStep(11)}
-                      >
-                        {lang === 'bn' ? 'প্রাইজ সামারি ও তথ্য দেখুন →' : 'View Pricing Summary & Finish →'}
-                      </button>
-                    )}
-                    {step < 10 && (
-                      <button
-                        type="button"
-                        className="btn-next"
-                        onClick={() => setStep(step + 1)}
-                      >
-                        {lang === 'bn' ? 'পরবর্তী' : 'Next'} →
-                      </button>
-                    )}
-                  </div>
-                ) : (
+                {step < TOTAL_STEPS && (
                   <button
                     type="button"
-                    className="btn-prev"
-                    onClick={() => setStep(10)}
+                    className="btn-next"
+                    onClick={() => setStep((s) => Math.min(TOTAL_STEPS, s + 1))}
                   >
-                    {lang === 'bn' ? 'অপশন পরিবর্তন করুন' : 'Edit Options'}
+                    {lang === 'bn' ? 'পরবর্তী ধাপ →' : 'Next Step →'}
                   </button>
                 )}
               </div>
             </div>
 
-            {/* Pricing Summary is shown ONLY at the end (Step 11) */}
-            {isFinalStep && (
-              <div className="live-summary-card">
-                <div>
-                  <div className="live-tag">
-                    {lang === 'bn' ? 'প্যাকেজ প্রাইস সামারি' : 'PACKAGE PRICING SUMMARY'}
-                  </div>
-                  <h3>{lang === 'bn' ? 'আপনার নির্বাচিত প্যাকেজ' : 'Your Selected Package'}</h3>
+            {/* RIGHT: Live Price Calculation Summary Card */}
+            <aside className="live-summary-card" aria-label="Live Price Calculation">
+              <div>
+                <span className="live-tag">
+                  {lang === 'bn' ? 'লাইভ প্রাইস ক্যালকুলেশন' : 'LIVE PRICE CALCULATION'}
+                </span>
 
-                  <div className="summary-lines">
-                    <div className="s-line">
-                      <span>{lang === 'bn' ? 'পরিকল্পনা' : 'Plan'}</span>
-                      <strong>{selectedPlan.label[lang]}</strong>
+                <h3>{lang === 'bn' ? 'আপনার প্যাকেজ' : 'Your Package'}</h3>
+
+                <div className="summary-lines">
+                  {lineItems.map((item, idx) => (
+                    <div key={idx} className="s-line">
+                      <span>{item.label}</span>
+                      <strong>{formatBDT(item.amount)}</strong>
                     </div>
-                    <div className="s-line">
-                      <span>{lang === 'bn' ? 'যাত্রী সংখ্যা' : 'Travelers'}</span>
-                      <strong>
-                        {adults} {lang === 'bn' ? 'প্রাপ্তবয়স্ক' : 'Adult'}
-                        {childrenCount > 0 ? `, ${childrenCount} ${lang === 'bn' ? 'শিশু' : 'Child'}` : ''}
-                        {infants > 0 ? `, ${infants} ${lang === 'bn' ? 'ইনফ্যান্ট' : 'Infant'}` : ''}
-                      </strong>
-                    </div>
-                    <div className="s-line">
+                  ))}
+
+                  {adults > 1 && (
+                    <div className="s-line summary-traveler-note">
                       <span>
-                        {lang === 'bn' ? 'এয়ার টিকিট' : 'Air Ticket'}
-                        {businessClass ? (lang === 'bn' ? ' (বিজনেস)' : ' (Business)') : ''}
+                        {lang === 'bn' ? `যাত্রী সংখ্যা (${adults} জন)` : `Travelers (${adults})`}
                       </span>
-                      <strong>৳{flightCost.toLocaleString()}</strong>
+                      <strong>×{adults}</strong>
                     </div>
-                    <div className="s-line">
-                      <span>{lang === 'bn' ? 'ভিসা ও ইন্স্যুরেন্স' : 'Visa & Insurance'}</span>
-                      <strong>৳{visaCost.toLocaleString()}</strong>
-                    </div>
-                    <div className="s-line">
-                      <span>{selectedHotel.label[lang]}</span>
-                      <strong>৳{hotelCost.toLocaleString()}</strong>
-                    </div>
-                    {cateringCost > 0 && (
-                      <div className="s-line">
-                        <span>{lang === 'bn' ? 'ক্যাটারিং' : 'Catering'}</span>
-                        <strong>৳{cateringCost.toLocaleString()}</strong>
-                      </div>
-                    )}
-                    {makkahCost > 0 && (
-                      <div className="s-line">
-                        <span>{selectedMakkah.title[lang]}</span>
-                        <strong>৳{makkahCost.toLocaleString()}</strong>
-                      </div>
-                    )}
-                    {madinahCost > 0 && (
-                      <div className="s-line">
-                        <span>{selectedMadinah.title[lang]}</span>
-                        <strong>৳{madinahCost.toLocaleString()}</strong>
-                      </div>
-                    )}
-                    {transferCost > 0 && (
-                      <div className="s-line">
-                        <span>{selectedTransfer.label[lang]}</span>
-                        <strong>৳{transferCost.toLocaleString()}</strong>
-                      </div>
-                    )}
-                    {carCost > 0 && (
-                      <div className="s-line">
-                        <span>
-                          {lang === 'bn' ? `সার্বক্ষণিক গাড়ি (${carHours} ঘণ্টা)` : `Full-Time Car (${carHours} hrs)`}
-                        </span>
-                        <strong>৳{carCost.toLocaleString()}</strong>
-                      </div>
-                    )}
-                    {leaderCost > 0 && (
-                      <div className="s-line">
-                        <span>{lang === 'bn' ? 'উমরা টিম লিডার' : 'Team Leader'}</span>
-                        <strong>৳{leaderCost.toLocaleString()}</strong>
-                      </div>
-                    )}
-                  </div>
+                  )}
+                </div>
 
-                  <div className="grand-total-box">
-                    <span>{lang === 'bn' ? 'সর্বমোট' : 'Grand Total'}</span>
-                    <strong>৳{grandTotal.toLocaleString()}</strong>
-                  </div>
+                <div className="grand-total-box">
+                  <span>{lang === 'bn' ? 'সর্বমোট' : 'Total'}</span>
+                  <strong>{formatBDT(grandTotal)}</strong>
                 </div>
               </div>
-            )}
+
+              <button
+                type="button"
+                className="summary-finish-btn"
+                onClick={() => setStep(TOTAL_STEPS)}
+              >
+                {lang === 'bn' ? 'তথ্য দিয়ে শেষ করুন →' : 'Finish with Details →'}
+              </button>
+            </aside>
           </div>
         </div>
       </div>
