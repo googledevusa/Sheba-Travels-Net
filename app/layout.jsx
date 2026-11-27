@@ -1,20 +1,33 @@
-import { Noto_Sans_Bengali, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
+import { Noto_Sans_Bengali, Plus_Jakarta_Sans } from 'next/font/google';
 import { LanguageProvider } from '@/lib/LanguageContext';
+import { SiteConfigProvider } from '@/lib/SiteConfigContext';
 
-const notoSansBengali = Noto_Sans_Bengali({ subsets: ['bengali'], weight: ['400', '500', '600', '700', '800'] });
-const plusJakarta = Plus_Jakarta_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'] });
+const notoSansBengali = Noto_Sans_Bengali({
+  subsets: ['bengali'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-bangla',
+});
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-latin',
+});
 
 export const metadata = {
-  title: 'Sheba Travels International',
-  description: 'ফিরে আসুন আপনার রবের দিকে - আপনার এই সফর নিরাপদ ও সুন্দর রাখতে জয়েন করুন নেক্সট তাওয়াফ প্রোগ্রামে।',
+  title: 'Next Tawaf — Hajj, Umrah & Air Ticketing',
+  description:
+    'Trusted Umrah, Hajj, and international air ticketing services with custom package builder and live pricing.',
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="bn">
-      <body className={`${notoSansBengali.className} ${plusJakarta.className}`}>
-        <LanguageProvider>{children}</LanguageProvider>
+    <html lang="bn" className={`${notoSansBengali.variable} ${plusJakartaSans.variable}`}>
+      <body>
+        <LanguageProvider>
+          <SiteConfigProvider>{children}</SiteConfigProvider>
+        </LanguageProvider>
       </body>
     </html>
   );

@@ -860,7 +860,7 @@ export default function TravelSearchSection() {
 
             <div className="ref-search-btn-wrap">
               <button type="submit" className="ref-yellow-btn">
-                {lang === 'bn' ? 'সার্চ' : 'Search'}
+                {lang === 'bn' ? 'সাবমিট ' : 'Submit'}
               </button>
             </div>
           </form>

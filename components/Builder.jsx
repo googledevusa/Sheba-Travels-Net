@@ -2,577 +2,952 @@
 
 import { useState, useMemo } from 'react';
 import { useLanguage } from '@/lib/LanguageContext';
-
-const DURATIONS = [
-  { id: '7d', labelBn: '৭ দিনের পরিকল্পনা', labelEn: '7 Days Plan', descBn: 'সংক্ষিপ্ত ওমরাহ সফর', descEn: 'Short Umrah trip', price: 36000 },
-  { id: '10d', labelBn: '১০ দিনের পরিকল্পনা', labelEn: '10 Days Plan', descBn: 'স্ট্যান্ডার্ড ওমরাহ সফর', descEn: 'Standard Umrah trip', price: 45000 },
-  { id: '14d', labelBn: '১৪ দিনের পরিকল্পনা', labelEn: '14 Days Plan', descBn: 'পূর্ণাঙ্গ মক্কা ও মদিনা সফর', descEn: 'Complete Makkah & Madinah stay', price: 56000 },
-];
-
-const FLIGHTS = [
-  { id: 'transit', labelBn: 'ট্রানজিট ফ্লাইট', labelEn: 'Transit Flight', descBn: 'সাশ্রয়ী এয়ারলাইন অপশন', descEn: 'Budget-friendly airline option', price: 85000 },
-  { id: 'direct', labelBn: 'ডাইরেক্ট ফ্লাইট', labelEn: 'Direct Flight', descBn: 'সরাসরি ঢাকা – জেদ্দা/মদিনা', descEn: 'Direct Dhaka – Jeddah/Madinah', price: 105000 },
-];
-
-const VISAS = [
-  { id: 'umrah_ins', labelBn: 'ইন্স্যুরেন্সসহ ওমরাহ ভিসা', labelEn: 'Umrah Visa with Insurance', descBn: 'সৌদি ওমরাহ ভিসা ও হেলথ ইন্স্যুরেন্স', descEn: 'Saudi Umrah visa & health insurance', price: 18000 },
-  { id: 'tourist_ins', labelBn: 'ট্যুরিস্ট / মাল্টিপল ভিসা', labelEn: 'Tourist / Multiple Visa', descBn: '১ বছর মেয়াদী ভিসা ও ইন্স্যুরেন্স', descEn: '1-year validity visa & insurance', price: 24000 },
-];
-
-const MAKKAH_HOTELS = [
-  { id: 'makkah_std', labelBn: 'মক্কা ৩★ স্ট্যান্ডার্ড হোটেল', labelEn: 'Makkah 3★ Standard Hotel', descBn: 'হারাম শরীফ থেকে ৬০০-৮০০ মিটার', descEn: '600-800m from Haram', price: 0 },
-  { id: 'makkah_4', labelBn: 'মক্কা ৪★ প্রিমিয়াম হোটেল', labelEn: 'Makkah 4★ Premium Hotel', descBn: 'হারাম শরীফ থেকে ২৫০-৪০০ মিটার', descEn: '250-400m from Haram', price: 14000 },
-  { id: 'makkah_5', labelBn: 'মক্কা ৫★ ক্লক টাওয়ার / হারাম ভিউ', labelEn: 'Makkah 5★ Clock Tower / Haram View', descBn: '০ মিটার হারাম চত্বর সংলগ্ন', descEn: '0m adjacent to Haram courtyard', price: 32000 },
-];
-
-const MADINAH_HOTELS = [
-  { id: 'madinah_std', labelBn: 'মদিনা ৩★ স্ট্যান্ডার্ড হোটেল', labelEn: 'Madinah 3★ Standard Hotel', descBn: 'মসজিদে নববী থেকে ৩০০-৫০০ মিটার', descEn: '300-500m from Masjid an-Nabawi', price: 0 },
-  { id: 'madinah_4', labelBn: 'মদিনা ৪★ প্রিমিয়াম হোটেল', labelEn: 'Madinah 4★ Premium Hotel', descBn: 'মসজিদে নববী থেকে ১৫০-২৫০ মিটার', descEn: '150-250m from Masjid an-Nabawi', price: 11000 },
-  { id: 'madinah_5', labelBn: 'মদিনা ৫★ মার্কাজিয়া হোটেল', labelEn: 'Madinah 5★ Markazia Hotel', descBn: 'মসজিদে নববীর একদম নিকটে', descEn: 'Steps from Masjid an-Nabawi', price: 24000 },
-];
-
-const ROOM_SHARING = [
-  { id: 'quad', labelBn: '৪ বেড শেয়ারিং (Quad)', labelEn: 'Quad Sharing (4 Beds)', descBn: 'প্রতি রুমে ৪ জন', descEn: '4 pilgrims per room', price: 0 },
-  { id: 'triple', labelBn: '৩ বেড শেয়ারিং (Triple)', labelEn: 'Triple Sharing (3 Beds)', descBn: 'প্রতি রুমে ৩ জন', descEn: '3 pilgrims per room', price: 7000 },
-  { id: 'double', labelBn: '২ বেড প্রাইভেট (Double)', labelEn: 'Double Private (2 Beds)', descBn: 'দম্পতি বা পরিবারের জন্য', descEn: 'Ideal for couples or families', price: 16000 },
-];
-
-const TRANSPORTS = [
-  { id: 'bus', labelBn: 'গ্রুপ এসি বাস ট্রান্সফার', labelEn: 'Group AC Bus Transfer', descBn: 'জেদ্দা – মক্কা – মদিনা এসি বাস', descEn: 'Jeddah – Makkah – Madinah AC bus', price: 0 },
-  { id: 'private_car', labelBn: 'প্রাইভেট জিএমসি / কার', labelEn: 'Private GMC / Car', descBn: 'পরিবারের জন্য আলাদা গাড়ি', descEn: 'Dedicated private vehicle', price: 12000 },
-  { id: 'haramain_train', labelBn: 'হারামাইন হাই-স্পিড ট্রেন', labelEn: 'Haramain High-Speed Train', descBn: 'মক্কা ↔ মদিনা বুলেট ট্রেন', descEn: 'Makkah ↔ Madinah bullet train', price: 9500 },
-];
-
-const MEAL_PLANS = [
-  { id: 'no_meal', labelBn: 'খাবার ব্যতীত (Room Only)', labelEn: 'Room Only (No Meals)', descBn: 'নিজস্ব ব্যবস্থাপনায় খাবার', descEn: 'Meals on your own', price: 0 },
-  { id: 'breakfast', labelBn: 'সকালের নাশতা (Breakfast)', labelEn: 'Daily Breakfast', descBn: 'হোটেল বুফে ব্রেকফাস্ট', descEn: 'Hotel buffet breakfast', price: 6500 },
-  { id: 'full_board', labelBn: 'বাংলাদেশি ৩ বেলা খাবার', labelEn: '3 Bangladeshi Meals Daily', descBn: 'সকাল, দুপুর ও রাতের খাবার', descEn: 'Breakfast, lunch & dinner', price: 14500 },
-];
-
-const ZIYARAH_OPTIONS = [
-  { id: 'standard_ziyarah', labelBn: 'মক্কা ও মদিনা ঐতিহাসিক জিয়ারাহ', labelEn: 'Makkah & Madinah Historical Ziyarah', descBn: 'গাইডসহ প্রধান জিয়ারাহ স্থানসমূহ', descEn: 'Guided visit to key historical sites', price: 0 },
-  { id: 'extended_taif', labelBn: 'তায়েফ ও বদরসহ বিশেষ জিয়ারাহ', labelEn: 'Extended Ziyarah (Taif & Badr)', descBn: 'তায়েফ ও বদর প্রান্তর ভ্রমণ', descEn: 'Includes Taif & Badr excursion', price: 6500 },
-];
-
-const GUIDE_OPTIONS = [
-  { id: 'group_muallim', labelBn: 'অভিজ্ঞ মুয়াল্লিম ও গ্রুপ গাইড', labelEn: 'Experienced Muallim & Group Guide', descBn: 'ওমরাহ পালনে সার্বক্ষণিক দিকনির্দেশনা', descEn: 'Step-by-step Umrah guidance', price: 0 },
-  { id: 'dedicated_muallim', labelBn: 'পার্সোনাল ডেডিকেটেড মুয়াল্লিম', labelEn: 'Personal Dedicated Muallim', descBn: 'আপনার পরিবারের জন্য আলাদা আলেম গাইড', descEn: 'Private scholar guide for your family', price: 15000 },
-];
-
-const TOTAL_STEPS = 11;
+import { useSiteConfig } from '@/lib/SiteConfigContext';
 
 export default function Builder() {
   const { lang } = useLanguage();
-  const [step, setStep] = useState(1);
+  const { config } = useSiteConfig();
 
-  const [durationId, setDurationId] = useState('7d');
-  const [flightId, setFlightId] = useState('transit');
-  const [visaId, setVisaId] = useState('umrah_ins');
-  const [makkahHotelId, setMakkahHotelId] = useState('makkah_std');
-  const [madinahHotelId, setMadinahHotelId] = useState('madinah_std');
-  const [roomId, setRoomId] = useState('quad');
-  const [transportId, setTransportId] = useState('bus');
-  const [mealId, setMealId] = useState('no_meal');
-  const [ziyarahId, setZiyarahId] = useState('standard_ziyarah');
-  const [guideId, setGuideId] = useState('group_muallim');
+  const steps = Array.isArray(config?.builderSteps) ? config.builderSteps : [];
+  const totalSteps = steps.length;
 
-  const [adults, setAdults] = useState(1);
+  const [currentStepIdx, setCurrentStepIdx] = useState(0);
+  // Starts completely blank — no pre-selected options
+  const [selections, setSelections] = useState({});
+  const [travelers, setTravelers] = useState(1);
 
-  const [contact, setContact] = useState({
-    name: '',
-    phone: '',
-    email: '',
-    travelMonth: '',
-    notes: '',
-  });
-  const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  const [submitError, setSubmitError] = useState('');
+  // Customer contact details form inside the left box
+  const [showContactForm, setShowContactForm] = useState(false);
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [customerEmail, setCustomerEmail] = useState('');
+  const [customerNotes, setCustomerNotes] = useState('');
+  const [bookingSubmitted, setBookingSubmitted] = useState(false);
 
-  const selectedDuration = DURATIONS.find((i) => i.id === durationId) || DURATIONS[0];
-  const selectedFlight = FLIGHTS.find((i) => i.id === flightId) || FLIGHTS[0];
-  const selectedVisa = VISAS.find((i) => i.id === visaId) || VISAS[0];
-  const selectedMakkah = MAKKAH_HOTELS.find((i) => i.id === makkahHotelId) || MAKKAH_HOTELS[0];
-  const selectedMadinah = MADINAH_HOTELS.find((i) => i.id === madinahHotelId) || MADINAH_HOTELS[0];
-  const selectedRoom = ROOM_SHARING.find((i) => i.id === roomId) || ROOM_SHARING[0];
-  const selectedTransport = TRANSPORTS.find((i) => i.id === transportId) || TRANSPORTS[0];
-  const selectedMeal = MEAL_PLANS.find((i) => i.id === mealId) || MEAL_PLANS[0];
-  const selectedZiyarah = ZIYARAH_OPTIONS.find((i) => i.id === ziyarahId) || ZIYARAH_OPTIONS[0];
-  const selectedGuide = GUIDE_OPTIONS.find((i) => i.id === guideId) || GUIDE_OPTIONS[0];
+  const safeStepIdx = Math.min(currentStepIdx, Math.max(totalSteps - 1, 0));
+  const currentStep = steps[safeStepIdx] || null;
+  const isLastStep = safeStepIdx === totalSteps - 1;
 
-  const { lineItems, perAdultTotal, grandTotal } = useMemo(() => {
-    const items = [
-      {
-        label: lang === 'bn' ? selectedDuration.labelBn : selectedDuration.labelEn,
-        amount: selectedDuration.price,
-      },
-      {
-        label: lang === 'bn' ? selectedFlight.labelBn : selectedFlight.labelEn,
-        amount: selectedFlight.price,
-      },
-      {
-        label: lang === 'bn' ? selectedVisa.labelBn : selectedVisa.labelEn,
-        amount: selectedVisa.price,
-      },
-      ...(selectedMakkah.price > 0
-        ? [{ label: lang === 'bn' ? selectedMakkah.labelBn : selectedMakkah.labelEn, amount: selectedMakkah.price }]
-        : []),
-      ...(selectedMadinah.price > 0
-        ? [{ label: lang === 'bn' ? selectedMadinah.labelBn : selectedMadinah.labelEn, amount: selectedMadinah.price }]
-        : []),
-      ...(selectedRoom.price > 0
-        ? [{ label: lang === 'bn' ? selectedRoom.labelBn : selectedRoom.labelEn, amount: selectedRoom.price }]
-        : []),
-      ...(selectedTransport.price > 0
-        ? [{ label: lang === 'bn' ? selectedTransport.labelBn : selectedTransport.labelEn, amount: selectedTransport.price }]
-        : []),
-      ...(selectedMeal.price > 0
-        ? [{ label: lang === 'bn' ? selectedMeal.labelBn : selectedMeal.labelEn, amount: selectedMeal.price }]
-        : []),
-      ...(selectedZiyarah.price > 0
-        ? [{ label: lang === 'bn' ? selectedZiyarah.labelBn : selectedZiyarah.labelEn, amount: selectedZiyarah.price }]
-        : []),
-      ...(selectedGuide.price > 0
-        ? [{ label: lang === 'bn' ? selectedGuide.labelBn : selectedGuide.labelEn, amount: selectedGuide.price }]
-        : []),
-    ];
+  const handleSelectOption = (stepKey, optionId) => {
+    setSelections((prev) => ({
+      ...prev,
+      [stepKey]: optionId,
+    }));
+    setBookingSubmitted(false);
+  };
 
-    const singleAdultCost = items.reduce((sum, item) => sum + item.amount, 0);
+  const handleResetBuilder = () => {
+    setSelections({});
+    setCurrentStepIdx(0);
+    setTravelers(1);
+    setShowContactForm(false);
+    setCustomerName('');
+    setCustomerPhone('');
+    setCustomerEmail('');
+    setCustomerNotes('');
+    setBookingSubmitted(false);
+  };
 
-    return {
-      lineItems: items,
-      perAdultTotal: singleAdultCost,
-      grandTotal: singleAdultCost * adults,
-    };
-  }, [
-    lang,
-    selectedDuration,
-    selectedFlight,
-    selectedVisa,
-    selectedMakkah,
-    selectedMadinah,
-    selectedRoom,
-    selectedTransport,
-    selectedMeal,
-    selectedZiyarah,
-    selectedGuide,
-    adults,
-  ]);
+  // Only include steps that have actually been selected (zero blank rows)
+  const selectedSummaryItems = useMemo(() => {
+    return steps
+      .map((step, index) => {
+        const chosenOptionId = selections[step.key];
+        if (!chosenOptionId) return null;
+        const chosenOption = step.options.find((opt) => opt.id === chosenOptionId);
+        if (!chosenOption) return null;
+
+        return {
+          stepId: step.id,
+          stepKey: step.key,
+          stepIndex: index,
+          stepTitle: lang === 'bn' ? step.titleBn : step.titleEn,
+          optionLabel: lang === 'bn' ? chosenOption.labelBn : chosenOption.labelEn,
+          price: Number(chosenOption.price) || 0,
+        };
+      })
+      .filter(Boolean);
+  }, [steps, selections, lang]);
+
+  const perPersonTotal = useMemo(() => {
+    return selectedSummaryItems.reduce((sum, item) => sum + item.price, 0);
+  }, [selectedSummaryItems]);
+
+  const grandTotal = perPersonTotal * travelers;
 
   const formatBDT = (amount) => `৳${Number(amount || 0).toLocaleString('en-US')}`;
 
-  const handleSubmitQuote = async (e) => {
+  const handleConfirmSubmit = (e) => {
     e.preventDefault();
-    setSubmitError('');
-    setSubmitting(true);
-
-    try {
-      const res = await fetch('/api/send-quote', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contact,
-          summary: {
-            duration: lang === 'bn' ? selectedDuration.labelBn : selectedDuration.labelEn,
-            flight: lang === 'bn' ? selectedFlight.labelBn : selectedFlight.labelEn,
-            visa: lang === 'bn' ? selectedVisa.labelBn : selectedVisa.labelEn,
-            makkahHotel: lang === 'bn' ? selectedMakkah.labelBn : selectedMakkah.labelEn,
-            madinahHotel: lang === 'bn' ? selectedMadinah.labelBn : selectedMadinah.labelEn,
-            room: lang === 'bn' ? selectedRoom.labelBn : selectedRoom.labelEn,
-            transport: lang === 'bn' ? selectedTransport.labelBn : selectedTransport.labelEn,
-            meal: lang === 'bn' ? selectedMeal.labelBn : selectedMeal.labelEn,
-            ziyarah: lang === 'bn' ? selectedZiyarah.labelBn : selectedZiyarah.labelEn,
-            guide: lang === 'bn' ? selectedGuide.labelBn : selectedGuide.labelEn,
-            travelers: `${adults} ${adults > 1 ? 'Adults' : 'Adult'}`,
-            perAdultTotal: formatBDT(perAdultTotal),
-            grandTotal: formatBDT(grandTotal),
-          },
-          lang,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Failed to submit package request');
-      }
-
-      setSubmitted(true);
-    } catch (err) {
-      setSubmitError(
-        lang === 'bn'
-          ? `দুঃখিত, তথ্য পাঠানো যায়নি: ${err.message}`
-          : `Failed to send quote request: ${err.message}`
-      );
-    } finally {
-      setSubmitting(false);
-    }
+    if (!customerName.trim() || !customerPhone.trim()) return;
+    setBookingSubmitted(true);
   };
 
-  const renderRadioOptions = (options, selectedValue, onSelect) => (
-    <div className="option-cards-grid">
-      {options.map((opt) => {
-        const isSelected = selectedValue === opt.id;
-        return (
-          <label
-            key={opt.id}
-            className={`select-card ${isSelected ? 'selected' : ''}`}
-            onClick={() => {
-              onSelect(opt.id);
-              setSubmitted(false);
-            }}
-          >
-            <input
-              type="radio"
-              checked={isSelected}
-              onChange={() => {
-                onSelect(opt.id);
-                setSubmitted(false);
-              }}
-            />
-            <div>
-              <strong>{lang === 'bn' ? opt.labelBn : opt.labelEn}</strong>
-              <span>{lang === 'bn' ? opt.descBn : opt.descEn}</span>
-            </div>
-          </label>
-        );
-      })}
-    </div>
-  );
+  if (!currentStep) {
+    return null;
+  }
+
+  const currentSelectedOptionId = selections[currentStep.key] || '';
+  const shouldRenderContactForm = showContactForm || (isLastStep && Boolean(currentSelectedOptionId));
 
   return (
-    <section id="builder" className="section-spacer">
+    <section id="builder" className="builder-section">
       <div className="container">
-        <div className="builder-outer-card">
-          {/* Header */}
-          <div className="builder-header-top">
-            <div>
-              <span className="planner-pill">NEXT TAWAF UMRAH PLANNER</span>
-              <h2>
+        {/* Section Heading */}
+        <div className="builder-header">
+          <span className="builder-pill">
+            {lang === 'bn'
+              ? 'কাস্টম ওমরাহ প্যাকেজ বিল্ডার'
+              : 'CUSTOM UMRAH PACKAGE BUILDER'}
+          </span>
+          <h2>
+            {lang === 'bn'
+              ? 'নিজের মতো করে ওমরাহ প্যাকেজ সাজিয়ে নিন'
+              : 'Customize Your Own Umrah Package'}
+          </h2>
+          <p>
+            {lang === 'bn'
+              ? 'প্রতিটি ধাপে আপনার পছন্দ নির্বাচন করুন — ডানপাশের সারসংক্ষেপে শুধুমাত্র নির্বাচিত ধাপগুলোর হিসাব দেখাবে'
+              : 'Pick your preferences step by step — only your selected steps appear in the live pricing summary'}
+          </p>
+        </div>
+
+        {/* Stepper Pills */}
+        <div className="builder-stepper-strip" role="tablist" aria-label="Builder Steps">
+          {steps.map((step, idx) => {
+            const isCurrent = idx === safeStepIdx;
+            const isCompleted = Boolean(selections[step.key]);
+            return (
+              <button
+                key={step.id}
+                type="button"
+                className={`stepper-chip ${isCurrent ? 'current' : ''} ${
+                  isCompleted ? 'completed' : ''
+                }`}
+                onClick={() => setCurrentStepIdx(idx)}
+              >
+                <span className="stepper-num">{isCompleted ? '✓' : idx + 1}</span>
+                <span className="stepper-label">
+                  {(lang === 'bn' ? step.titleBn : step.titleEn).replace(/^\d+\.\s*/, '')}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Main 2-Column Workspace */}
+        <div className="builder-grid">
+          {/* LEFT: Active Step Card (No pricing shown on option cards + Contact form in left box) */}
+          <div className="builder-wizard-box">
+            <div className="wizard-top-meta">
+              <span className="wizard-step-counter">
                 {lang === 'bn'
-                  ? 'নিজের মতো করে ওমরাহ প্যাকেজ সাজিয়ে নিন'
-                  : 'Customize Your Own Umrah Package'}
-              </h2>
-              <p>
-                {lang === 'bn'
-                  ? 'ধাপে ধাপে আপনার পছন্দ অনুযায়ী সেবা নির্বাচন করুন; ডানপাশে লাইভ মূল্য ও সারাংশ দেখুন'
-                  : 'Select your preferred services step-by-step and view live pricing on the right'}
-              </p>
-            </div>
+                  ? `ধাপ ${safeStepIdx + 1} / ${totalSteps}`
+                  : `Step ${safeStepIdx + 1} of ${totalSteps}`}
+              </span>
 
-            <div className="step-indicator-text">
-              {lang === 'bn'
-                ? `ধাপ ${step} / ${TOTAL_STEPS}`
-                : `Step ${step} of ${TOTAL_STEPS}`}
-            </div>
-          </div>
-
-          {/* Progress Bar */}
-          <div className="progress-track">
-            <div
-              className="progress-fill"
-              style={{ width: `${Math.round((step / TOTAL_STEPS) * 100)}%` }}
-            />
-          </div>
-
-          {/* Main 2-Column Grid: Step Selector (Left) + Live Summary (Right) */}
-          <div className="builder-main-grid">
-            {/* LEFT: Step-by-step Builder Box */}
-            <div className="builder-step-box">
-              <div>
-                {step === 1 && (
-                  <>
-                    <h3>
-                      {lang === 'bn'
-                        ? '১. সফরের সময়কাল নির্বাচন করুন'
-                        : '1. Choose Trip Duration'}
-                    </h3>
-                    {renderRadioOptions(DURATIONS, durationId, setDurationId)}
-                  </>
-                )}
-
-                {step === 2 && (
-                  <>
-                    <h3>
-                      {lang === 'bn'
-                        ? '২. ফ্লাইটের ধরন নির্বাচন করুন'
-                        : '2. Select Flight Type'}
-                    </h3>
-                    {renderRadioOptions(FLIGHTS, flightId, setFlightId)}
-                  </>
-                )}
-
-                {step === 3 && (
-                  <>
-                    <h3>
-                      {lang === 'bn'
-                        ? '৩. ভিসা ও ইন্স্যুরেন্স নির্বাচন করুন'
-                        : '3. Select Visa & Insurance'}
-                    </h3>
-                    {renderRadioOptions(VISAS, visaId, setVisaId)}
-                  </>
-                )}
-
-                {step === 4 && (
-                  <>
-                    <h3>
-                      {lang === 'bn'
-                        ? '৪. মক্কায় হোটেলের মান নির্বাচন করুন'
-                        : '4. Choose Makkah Hotel'}
-                    </h3>
-                    {renderRadioOptions(MAKKAH_HOTELS, makkahHotelId, setMakkahHotelId)}
-                  </>
-                )}
-
-                {step === 5 && (
-                  <>
-                    <h3>
-                      {lang === 'bn'
-                        ? '৫. মদিনায় হোটেলের মান নির্বাচন করুন'
-                        : '5. Choose Madinah Hotel'}
-                    </h3>
-                    {renderRadioOptions(MADINAH_HOTELS, madinahHotelId, setMadinahHotelId)}
-                  </>
-                )}
-
-                {step === 6 && (
-                  <>
-                    <h3>
-                      {lang === 'bn'
-                        ? '৬. রুম শেয়ারিং ধরন নির্বাচন করুন'
-                        : '6. Select Room Sharing'}
-                    </h3>
-                    {renderRadioOptions(ROOM_SHARING, roomId, setRoomId)}
-                  </>
-                )}
-
-                {step === 7 && (
-                  <>
-                    <h3>
-                      {lang === 'bn'
-                        ? '৭. সৌদি আরবে যাতায়াত ব্যবস্থা'
-                        : '7. Saudi Local Transport'}
-                    </h3>
-                    {renderRadioOptions(TRANSPORTS, transportId, setTransportId)}
-                  </>
-                )}
-
-                {step === 8 && (
-                  <>
-                    <h3>
-                      {lang === 'bn'
-                        ? '৮. খাবার প্যাকেজ নির্বাচন করুন'
-                        : '8. Select Meal Plan'}
-                    </h3>
-                    {renderRadioOptions(MEAL_PLANS, mealId, setMealId)}
-                  </>
-                )}
-
-                {step === 9 && (
-                  <>
-                    <h3>
-                      {lang === 'bn'
-                        ? '৯. জিয়ারাহ প্যাকেজ নির্বাচন করুন'
-                        : '9. Choose Ziyarah Package'}
-                    </h3>
-                    {renderRadioOptions(ZIYARAH_OPTIONS, ziyarahId, setZiyarahId)}
-                  </>
-                )}
-
-                {step === 10 && (
-                  <>
-                    <h3>
-                      {lang === 'bn'
-                        ? '১০. মুয়াল্লিম ও যাত্রী সংখ্যা নির্ধারণ করুন'
-                        : '10. Muallim Guide & Travelers'}
-                    </h3>
-                    {renderRadioOptions(GUIDE_OPTIONS, guideId, setGuideId)}
-
-                    <div className="counter-grid">
-                      <div className="counter-card">
-                        <div>
-                          <strong>{lang === 'bn' ? 'যাত্রী সংখ্যা' : 'Travelers'}</strong>
-                          <span>{lang === 'bn' ? 'মোট ভ্রমণকারী' : 'Total pilgrims'}</span>
-                        </div>
-                        <div className="counter-controls">
-                          <button type="button" onClick={() => setAdults(Math.max(1, adults - 1))}>
-                            −
-                          </button>
-                          <strong>{adults}</strong>
-                          <button type="button" onClick={() => setAdults(adults + 1)}>
-                            +
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </>
-                )}
-
-                {step === 11 && (
-                  <>
-                    <h3>
-                      {lang === 'bn'
-                        ? '১১. আপনার যোগাযোগের তথ্য দিন'
-                        : '11. Share Your Contact Details'}
-                    </h3>
-
-                    {submitted ? (
-                      <div className="portal-success-box">
-                        <h4>
-                          ✓{' '}
-                          {lang === 'bn'
-                            ? 'আপনার কাস্টম ওমরাহ প্যাকেজ রিকোয়েস্ট সফলভাবে পাঠানো হয়েছে!'
-                            : 'Your Custom Umrah Package Request Has Been Sent!'}
-                        </h4>
-                        <p>
-                          {lang === 'bn'
-                            ? 'আমাদের প্রতিনিধি শীঘ্রই আপনার সাথে যোগাযোগ করবেন এবং বিস্তারিত কোটেশন পাঠাবেন।'
-                            : 'Our Umrah specialist will contact you shortly with your finalized itinerary and quote.'}
-                        </p>
-                      </div>
-                    ) : (
-                      <form onSubmit={handleSubmitQuote} className="builder-final-form">
-                        <div className="flight-contact-grid">
-                          <div>
-                            <label>{lang === 'bn' ? 'আপনার নাম *' : 'Full Name *'}</label>
-                            <input
-                              type="text"
-                              required
-                              value={contact.name}
-                              onChange={(e) => setContact({ ...contact, name: e.target.value })}
-                              placeholder={lang === 'bn' ? 'পূর্ণ নাম লিখুন' : 'Enter full name'}
-                            />
-                          </div>
-
-                          <div>
-                            <label>
-                              {lang === 'bn' ? 'ফোন / হোয়াটসঅ্যাপ নম্বর *' : 'Phone / WhatsApp *'}
-                            </label>
-                            <input
-                              type="tel"
-                              required
-                              value={contact.phone}
-                              onChange={(e) => setContact({ ...contact, phone: e.target.value })}
-                              placeholder="+880 1XXX-XXXXXX"
-                            />
-                          </div>
-
-                          <div>
-                            <label>{lang === 'bn' ? 'ইমেইল ঠিকানা *' : 'Email Address *'}</label>
-                            <input
-                              type="email"
-                              required
-                              value={contact.email}
-                              onChange={(e) => setContact({ ...contact, email: e.target.value })}
-                              placeholder="you@example.com"
-                            />
-                          </div>
-
-                          <div>
-                            <label>
-                              {lang === 'bn' ? 'সম্ভাব্য ভ্রমণের মাস' : 'Preferred Travel Month'}
-                            </label>
-                            <input
-                              type="text"
-                              value={contact.travelMonth}
-                              onChange={(e) =>
-                                setContact({ ...contact, travelMonth: e.target.value })
-                              }
-                              placeholder={lang === 'bn' ? 'যেমন: ডিসেম্বর ২০২৬' : 'e.g. December 2026'}
-                            />
-                          </div>
-                        </div>
-
-                        {submitError && <div className="portal-error-box">{submitError}</div>}
-
-                        <div style={{ marginTop: '16px' }}>
-                          <button
-                            type="submit"
-                            disabled={submitting}
-                            className="summary-finish-btn"
-                          >
-                            {submitting
-                              ? lang === 'bn'
-                                ? 'পাঠানো হচ্ছে...'
-                                : 'Submitting...'
-                              : lang === 'bn'
-                              ? 'প্যাকেজ রিকোয়েস্ট পাঠান ✓'
-                              : 'Submit Umrah Package Request ✓'}
-                          </button>
-                        </div>
-                      </form>
-                    )}
-                  </>
-                )}
-              </div>
-
-              {/* Step Navigation Buttons */}
-              <div className="step-footer-actions">
+              {selectedSummaryItems.length > 0 && (
                 <button
                   type="button"
-                  className="btn-prev"
-                  disabled={step === 1}
-                  style={{ opacity: step === 1 ? 0.5 : 1 }}
-                  onClick={() => setStep((s) => Math.max(1, s - 1))}
+                  className="wizard-reset-btn"
+                  onClick={handleResetBuilder}
                 >
-                  {lang === 'bn' ? '← পূর্ববর্তী ধাপ' : '← Previous'}
+                  {lang === 'bn' ? 'রিসেট করুন' : 'Reset All'}
                 </button>
-
-                {step < TOTAL_STEPS && (
-                  <button
-                    type="button"
-                    className="btn-next"
-                    onClick={() => setStep((s) => Math.min(TOTAL_STEPS, s + 1))}
-                  >
-                    {lang === 'bn' ? 'পরবর্তী ধাপ →' : 'Next Step →'}
-                  </button>
-                )}
-              </div>
+              )}
             </div>
 
-            {/* RIGHT: Live Price Calculation Summary Card */}
-            <aside className="live-summary-card" aria-label="Live Price Calculation">
-              <div>
-                <span className="live-tag">
-                  {lang === 'bn' ? 'লাইভ প্রাইস ক্যালকুলেশন' : 'LIVE PRICE CALCULATION'}
-                </span>
+            <div className="wizard-progress-track">
+              <div
+                className="wizard-progress-fill"
+                style={{ width: `${((safeStepIdx + 1) / totalSteps) * 100}%` }}
+              />
+            </div>
 
-                <h3>{lang === 'bn' ? 'আপনার প্যাকেজ' : 'Your Package'}</h3>
+            <h3 className="wizard-step-title">
+              {lang === 'bn' ? currentStep.titleBn : currentStep.titleEn}
+            </h3>
 
-                <div className="summary-lines">
-                  {lineItems.map((item, idx) => (
-                    <div key={idx} className="s-line">
-                      <span>{item.label}</span>
-                      <strong>{formatBDT(item.amount)}</strong>
+            {/* Options List — Pricing intentionally omitted on step cards */}
+            <div className="wizard-options-list">
+              {currentStep.options.map((opt) => {
+                const isSelected = currentSelectedOptionId === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    className={`wizard-option-card ${isSelected ? 'is-selected' : ''}`}
+                    onClick={() => handleSelectOption(currentStep.key, opt.id)}
+                  >
+                    <div className="option-radio-dot" aria-hidden="true">
+                      {isSelected && <span />}
                     </div>
-                  ))}
 
-                  {adults > 1 && (
-                    <div className="s-line summary-traveler-note">
-                      <span>
-                        {lang === 'bn' ? `যাত্রী সংখ্যা (${adults} জন)` : `Travelers (${adults})`}
-                      </span>
-                      <strong>×{adults}</strong>
+                    <div className="option-main-info">
+                      <strong>{lang === 'bn' ? opt.labelBn : opt.labelEn}</strong>
+                      {(opt.descBn || opt.descEn) && (
+                        <p className="option-desc">
+                          {lang === 'bn' ? opt.descBn : opt.descEn}
+                        </p>
+                      )}
                     </div>
-                  )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Traveler Counter */}
+            {currentStep.isTravelerStep && (
+              <div className="wizard-travelers-bar">
+                <div>
+                  <strong>
+                    {lang === 'bn' ? 'মোট যাত্রী সংখ্যা' : 'Number of Pilgrims / Travelers'}
+                  </strong>
+                  <small>
+                    {lang === 'bn'
+                      ? 'জনপ্রতি মূল্যের সাথে যাত্রী সংখ্যা গুণ হবে'
+                      : 'Multiplies per-person package cost'}
+                  </small>
                 </div>
 
-                <div className="grand-total-box">
-                  <span>{lang === 'bn' ? 'সর্বমোট' : 'Total'}</span>
-                  <strong>{formatBDT(grandTotal)}</strong>
+                <div className="travelers-stepper">
+                  <button
+                    type="button"
+                    onClick={() => setTravelers((t) => Math.max(1, t - 1))}
+                    aria-label="Decrease travelers"
+                  >
+                    −
+                  </button>
+                  <span>{travelers}</span>
+                  <button
+                    type="button"
+                    onClick={() => setTravelers((t) => t + 1)}
+                    aria-label="Increase travelers"
+                  >
+                    +
+                  </button>
                 </div>
               </div>
+            )}
 
+            {/* User Contact Details Form inside Left Box */}
+            {shouldRenderContactForm && (
+              <form onSubmit={handleConfirmSubmit} className="left-contact-form-box">
+                <h4>
+                  {lang === 'bn'
+                    ? 'যাত্রীর যোগাযোগের তথ্য'
+                    : 'Your Contact Details'}
+                </h4>
+                <p>
+                  {lang === 'bn'
+                    ? 'আপনার নির্বাচিত প্যাকেজের বিস্তারিত ও বুকিং নিশ্চিত করতে তথ্য দিন।'
+                    : 'Enter your contact details so our team can confirm your selected package.'}
+                </p>
+
+                <div className="contact-fields-grid">
+                  <div className="contact-field">
+                    <label htmlFor="builderName">
+                      {lang === 'bn' ? 'পূর্ণ নাম *' : 'Full Name *'}
+                    </label>
+                    <input
+                      id="builderName"
+                      type="text"
+                      required
+                      value={customerName}
+                      onChange={(e) => setCustomerName(e.target.value)}
+                      placeholder={lang === 'bn' ? 'আপনার নাম লিখুন' : 'Enter your full name'}
+                    />
+                  </div>
+
+                  <div className="contact-field">
+                    <label htmlFor="builderPhone">
+                      {lang === 'bn' ? 'মোবাইল / হোয়াটসঅ্যাপ নম্বর *' : 'Mobile / WhatsApp *'}
+                    </label>
+                    <input
+                      id="builderPhone"
+                      type="tel"
+                      required
+                      value={customerPhone}
+                      onChange={(e) => setCustomerPhone(e.target.value)}
+                      placeholder={lang === 'bn' ? '০১৭XXXXXXXX' : '+880 1XXX-XXXXXX'}
+                    />
+                  </div>
+
+                  <div className="contact-field">
+                    <label htmlFor="builderEmail">
+                      {lang === 'bn' ? 'ইমেইল ঠিকানা' : 'Email Address'}
+                    </label>
+                    <input
+                      id="builderEmail"
+                      type="email"
+                      value={customerEmail}
+                      onChange={(e) => setCustomerEmail(e.target.value)}
+                      placeholder={lang === 'bn' ? 'example@email.com' : 'example@email.com'}
+                    />
+                  </div>
+
+                  <div className="contact-field">
+                    <label htmlFor="builderNotes">
+                      {lang === 'bn' ? 'বিশেষ অনুরোধ (ঐচ্ছিক)' : 'Special Notes (Optional)'}
+                    </label>
+                    <input
+                      id="builderNotes"
+                      type="text"
+                      value={customerNotes}
+                      onChange={(e) => setCustomerNotes(e.target.value)}
+                      placeholder={
+                        lang === 'bn'
+                          ? 'যাত্রার সম্ভাব্য তারিখ বা মন্তব্য...'
+                          : 'Preferred travel dates or notes...'
+                      }
+                    />
+                  </div>
+                </div>
+
+                <button type="submit" className="left-contact-submit-btn">
+                  {lang === 'bn'
+                    ? 'বুকিং অনুরোধ জমা দিন ✓'
+                    : 'Submit Package Request ✓'}
+                </button>
+
+                {bookingSubmitted && (
+                  <div className="left-contact-success">
+                    {lang === 'bn'
+                      ? `ধন্যবাদ ${customerName}! আপনার কাস্টম ওমরাহ প্যাকেজ অনুরোধ (${formatBDT(
+                          grandTotal
+                        )}) গৃহীত হয়েছে। আমরা শীঘ্রই ${customerPhone} নম্বরে যোগাযোগ করব।`
+                      : `Thank you ${customerName}! Your custom package request (${formatBDT(
+                          grandTotal
+                        )}) has been submitted. We will reach out to ${customerPhone} shortly.`}
+                  </div>
+                )}
+              </form>
+            )}
+
+            {/* Step Navigation Footer */}
+            <div className="wizard-footer-nav">
               <button
                 type="button"
-                className="summary-finish-btn"
-                onClick={() => setStep(TOTAL_STEPS)}
+                className="wizard-btn-prev"
+                disabled={safeStepIdx === 0}
+                onClick={() => {
+                  setShowContactForm(false);
+                  setCurrentStepIdx((idx) => Math.max(0, idx - 1));
+                }}
               >
-                {lang === 'bn' ? 'তথ্য দিয়ে শেষ করুন →' : 'Finish with Details →'}
+                {lang === 'bn' ? '← পূর্ববর্তী ধাপ' : '← Previous Step'}
               </button>
-            </aside>
+
+              {safeStepIdx < totalSteps - 1 ? (
+                <button
+                  type="button"
+                  className="wizard-btn-next"
+                  disabled={!currentSelectedOptionId}
+                  onClick={() =>
+                    setCurrentStepIdx((idx) => Math.min(totalSteps - 1, idx + 1))
+                  }
+                >
+                  {lang === 'bn' ? 'পরবর্তী ধাপ →' : 'Next Step →'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="wizard-btn-next"
+                  disabled={selectedSummaryItems.length === 0}
+                  onClick={() => setShowContactForm(true)}
+                >
+                  {lang === 'bn' ? 'প্যাকেজ নিশ্চিত করুন ✓' : 'Confirm Package ✓'}
+                </button>
+              )}
+            </div>
           </div>
+
+          {/* RIGHT: Live Pricing Summary (Only Current & Previously Selected Steps) */}
+          <aside className="builder-summary-box">
+            <div className="summary-header-row">
+              <h4>{lang === 'bn' ? 'প্রাইসিং সামারি' : 'Pricing Summary'}</h4>
+              {selectedSummaryItems.length > 0 && (
+                <span className="summary-count-pill">
+                  {selectedSummaryItems.length}/{totalSteps}{' '}
+                  {lang === 'bn' ? 'নির্বাচিত' : 'Selected'}
+                </span>
+              )}
+            </div>
+
+            {selectedSummaryItems.length === 0 ? (
+              <div className="summary-empty-state">
+                <p>
+                  {lang === 'bn'
+                    ? 'এখনো কোনো ধাপ নির্বাচন করা হয়নি। বাম পাশ থেকে অপশন নির্বাচন করলে এখানে আপনার নির্বাচিত আইটেম ও মূল্য দেখাবে।'
+                    : 'No steps selected yet. Choose an option on the left to see your live pricing breakdown here.'}
+                </p>
+              </div>
+            ) : (
+              <>
+                <ul className="summary-selected-list">
+                  {selectedSummaryItems.map((item) => (
+                    <li
+                      key={item.stepId}
+                      className="summary-selected-item"
+                      onClick={() => setCurrentStepIdx(item.stepIndex)}
+                      title={lang === 'bn' ? 'পরিবর্তন করতে ক্লিক করুন' : 'Click to edit step'}
+                    >
+                      <div className="summary-item-text">
+                        <span className="summary-step-label">{item.stepTitle}</span>
+                        <strong className="summary-option-label">{item.optionLabel}</strong>
+                      </div>
+                      <span className="summary-item-price">
+                        {item.price > 0
+                          ? formatBDT(item.price)
+                          : lang === 'bn'
+                          ? '৳০'
+                          : '৳0'}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="summary-totals-block">
+                  <div className="summary-row-line">
+                    <span>{lang === 'bn' ? 'জনপ্রতি মূল্য' : 'Per Person'}</span>
+                    <strong>{formatBDT(perPersonTotal)}</strong>
+                  </div>
+
+                  <div className="summary-row-line">
+                    <span>{lang === 'bn' ? 'যাত্রী সংখ্যা' : 'Travelers'}</span>
+                    <strong>
+                      {travelers} {lang === 'bn' ? 'জন' : 'Person(s)'}
+                    </strong>
+                  </div>
+
+                  <div className="summary-grand-row">
+                    <span>
+                      {lang === 'bn' ? 'সর্বমোট আনুমানিক খরচ' : 'Estimated Grand Total'}
+                    </span>
+                    <strong>{formatBDT(grandTotal)}</strong>
+                  </div>
+                </div>
+              </>
+            )}
+          </aside>
         </div>
       </div>
+
+      <style jsx>{`
+        .builder-section {
+          padding: 64px 0;
+          background: #f8fafc;
+        }
+
+        .builder-header {
+          text-align: center;
+          max-width: 680px;
+          margin: 0 auto 28px;
+        }
+
+        .builder-pill {
+          display: inline-block;
+          background: #e0f2fe;
+          color: #0369a1;
+          font-size: 0.78rem;
+          font-weight: 800;
+          letter-spacing: 0.04em;
+          padding: 5px 14px;
+          border-radius: 999px;
+          margin-bottom: 10px;
+        }
+
+        .builder-header h2 {
+          font-size: 1.85rem;
+          font-weight: 800;
+          color: #0f172a;
+          margin-bottom: 8px;
+        }
+
+        .builder-header p {
+          color: #475569;
+          font-size: 0.96rem;
+        }
+
+        .builder-stepper-strip {
+          display: flex;
+          gap: 8px;
+          overflow-x: auto;
+          padding-bottom: 10px;
+          margin-bottom: 24px;
+        }
+
+        .stepper-chip {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          white-space: nowrap;
+          background: #ffffff;
+          border: 1px solid #cbd5e1;
+          color: #334155;
+          padding: 8px 14px;
+          border-radius: 999px;
+          font-size: 0.84rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+
+        .stepper-chip.completed {
+          border-color: #16a34a;
+          background: #f0fdf4;
+          color: #15803d;
+        }
+
+        .stepper-chip.current {
+          border-color: #1d5ce6;
+          background: #1d5ce6;
+          color: #ffffff;
+        }
+
+        .stepper-num {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 20px;
+          height: 20px;
+          border-radius: 50%;
+          font-size: 0.75rem;
+          font-weight: 800;
+          background: rgba(15, 23, 42, 0.08);
+        }
+
+        .stepper-chip.current .stepper-num {
+          background: rgba(255, 255, 255, 0.22);
+          color: #ffffff;
+        }
+
+        .builder-grid {
+          display: grid;
+          grid-template-columns: 1.45fr 1fr;
+          gap: 24px;
+          align-items: start;
+        }
+
+        .builder-wizard-box,
+        .builder-summary-box {
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          border-radius: 18px;
+          padding: 24px;
+          box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
+        }
+
+        .wizard-top-meta {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 10px;
+        }
+
+        .wizard-step-counter {
+          font-size: 0.85rem;
+          font-weight: 700;
+          color: #1d5ce6;
+        }
+
+        .wizard-reset-btn {
+          background: #fee2e2;
+          color: #b91c1c;
+          border: none;
+          padding: 5px 12px;
+          border-radius: 8px;
+          font-size: 0.8rem;
+          font-weight: 700;
+          cursor: pointer;
+        }
+
+        .wizard-progress-track {
+          height: 6px;
+          background: #e2e8f0;
+          border-radius: 999px;
+          overflow: hidden;
+          margin-bottom: 18px;
+        }
+
+        .wizard-progress-fill {
+          height: 100%;
+          background: linear-gradient(90deg, #1d5ce6, #0ea5e9);
+          transition: width 0.25s ease;
+        }
+
+        .wizard-step-title {
+          font-size: 1.25rem;
+          font-weight: 800;
+          color: #0f172a;
+          margin-bottom: 16px;
+        }
+
+        .wizard-options-list {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+
+        .wizard-option-card {
+          display: flex;
+          align-items: flex-start;
+          gap: 14px;
+          width: 100%;
+          text-align: left;
+          background: #ffffff;
+          border: 2px solid #e2e8f0;
+          border-radius: 14px;
+          padding: 16px;
+          cursor: pointer;
+          transition: all 0.18s ease;
+        }
+
+        .wizard-option-card:hover {
+          border-color: #93c5fd;
+          background: #f8fafc;
+        }
+
+        .wizard-option-card.is-selected {
+          border-color: #1d5ce6;
+          background: #eff6ff;
+        }
+
+        .option-radio-dot {
+          width: 20px;
+          height: 20px;
+          min-width: 20px;
+          border-radius: 50%;
+          border: 2px solid #94a3b8;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          margin-top: 2px;
+        }
+
+        .wizard-option-card.is-selected .option-radio-dot {
+          border-color: #1d5ce6;
+        }
+
+        .option-radio-dot span {
+          width: 10px;
+          height: 10px;
+          border-radius: 50%;
+          background: #1d5ce6;
+        }
+
+        .option-main-info {
+          flex: 1;
+        }
+
+        .option-main-info strong {
+          display: block;
+          font-size: 1rem;
+          color: #0f172a;
+          margin-bottom: 3px;
+        }
+
+        .option-desc {
+          font-size: 0.88rem;
+          color: #64748b;
+          margin: 0;
+        }
+
+        .wizard-travelers-bar {
+          margin-top: 18px;
+          padding: 14px 16px;
+          background: #f1f5f9;
+          border-radius: 12px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 12px;
+        }
+
+        .wizard-travelers-bar strong {
+          display: block;
+          font-size: 0.95rem;
+          color: #0f172a;
+        }
+
+        .wizard-travelers-bar small {
+          color: #64748b;
+          font-size: 0.8rem;
+        }
+
+        .travelers-stepper {
+          display: inline-flex;
+          align-items: center;
+          gap: 12px;
+          background: #ffffff;
+          border: 1px solid #cbd5e1;
+          border-radius: 10px;
+          padding: 4px 10px;
+        }
+
+        .travelers-stepper button {
+          background: none;
+          border: none;
+          font-size: 1.2rem;
+          font-weight: 800;
+          color: #1d5ce6;
+          cursor: pointer;
+          padding: 2px 6px;
+        }
+
+        .travelers-stepper span {
+          font-weight: 800;
+          min-width: 22px;
+          text-align: center;
+          color: #0f172a;
+        }
+
+        .left-contact-form-box {
+          margin-top: 22px;
+          padding: 20px;
+          background: #f8fafc;
+          border: 1px solid #cbd5e1;
+          border-radius: 14px;
+        }
+
+        .left-contact-form-box h4 {
+          margin: 0 0 4px;
+          font-size: 1.05rem;
+          font-weight: 800;
+          color: #0f172a;
+        }
+
+        .left-contact-form-box p {
+          margin: 0 0 14px;
+          font-size: 0.86rem;
+          color: #64748b;
+        }
+
+        .contact-fields-grid {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 12px;
+        }
+
+        .contact-field {
+          display: flex;
+          flex-direction: column;
+          gap: 5px;
+        }
+
+        .contact-field label {
+          font-size: 0.82rem;
+          font-weight: 700;
+          color: #334155;
+        }
+
+        .contact-field input {
+          padding: 10px 12px;
+          border: 1px solid #cbd5e1;
+          border-radius: 10px;
+          background: #ffffff;
+          font-size: 0.9rem;
+          color: #0f172a;
+        }
+
+        .left-contact-submit-btn {
+          width: 100%;
+          margin-top: 14px;
+          padding: 12px 16px;
+          background: linear-gradient(135deg, #1d5ce6, #0284c7);
+          color: #ffffff;
+          border: none;
+          border-radius: 10px;
+          font-weight: 700;
+          font-size: 0.94rem;
+          cursor: pointer;
+        }
+
+        .left-contact-success {
+          margin-top: 12px;
+          padding: 12px;
+          background: #f0fdf4;
+          border: 1px solid #86efac;
+          color: #166534;
+          border-radius: 10px;
+          font-size: 0.86rem;
+          line-height: 1.5;
+        }
+
+        .wizard-footer-nav {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 12px;
+          margin-top: 22px;
+          padding-top: 16px;
+          border-top: 1px solid #e2e8f0;
+        }
+
+        .wizard-btn-prev,
+        .wizard-btn-next {
+          padding: 11px 18px;
+          border-radius: 10px;
+          font-weight: 700;
+          font-size: 0.92rem;
+          cursor: pointer;
+          border: none;
+        }
+
+        .wizard-btn-prev {
+          background: #f1f5f9;
+          color: #334155;
+        }
+
+        .wizard-btn-prev:disabled {
+          opacity: 0.45;
+          cursor: not-allowed;
+        }
+
+        .wizard-btn-next {
+          background: #1d5ce6;
+          color: #ffffff;
+        }
+
+        .wizard-btn-next:disabled {
+          opacity: 0.45;
+          cursor: not-allowed;
+        }
+
+        .builder-summary-box {
+          position: sticky;
+          top: 84px;
+        }
+
+        .summary-header-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 8px;
+          margin-bottom: 14px;
+          padding-bottom: 12px;
+          border-bottom: 1px solid #e2e8f0;
+        }
+
+        .summary-header-row h4 {
+          font-size: 1.1rem;
+          font-weight: 800;
+          color: #0f172a;
+          margin: 0;
+        }
+
+        .summary-count-pill {
+          background: #eff6ff;
+          color: #1d5ce6;
+          font-size: 0.78rem;
+          font-weight: 700;
+          padding: 4px 10px;
+          border-radius: 999px;
+        }
+
+        .summary-empty-state {
+          padding: 24px 12px;
+          text-align: center;
+          color: #64748b;
+          font-size: 0.9rem;
+          background: #f8fafc;
+          border: 1px dashed #cbd5e1;
+          border-radius: 12px;
+        }
+
+        .summary-selected-list {
+          list-style: none;
+          padding: 0;
+          margin: 0 0 16px;
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+
+        .summary-selected-item {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          gap: 10px;
+          padding: 10px 12px;
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+          border-radius: 10px;
+          cursor: pointer;
+          transition: border-color 0.15s ease;
+        }
+
+        .summary-selected-item:hover {
+          border-color: #93c5fd;
+        }
+
+        .summary-step-label {
+          display: block;
+          font-size: 0.75rem;
+          color: #64748b;
+          margin-bottom: 2px;
+        }
+
+        .summary-option-label {
+          font-size: 0.9rem;
+          color: #0f172a;
+        }
+
+        .summary-item-price {
+          font-weight: 800;
+          font-size: 0.9rem;
+          color: #1d5ce6;
+          white-space: nowrap;
+        }
+
+        .summary-totals-block {
+          border-top: 1px solid #e2e8f0;
+          padding-top: 14px;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+
+        .summary-row-line {
+          display: flex;
+          justify-content: space-between;
+          font-size: 0.9rem;
+          color: #475569;
+        }
+
+        .summary-grand-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-top: 6px;
+          padding-top: 10px;
+          border-top: 2px dashed #cbd5e1;
+          font-size: 1.05rem;
+          color: #0f172a;
+        }
+
+        .summary-grand-row strong {
+          font-size: 1.3rem;
+          font-weight: 800;
+          color: #1d5ce6;
+        }
+
+        @media (max-width: 900px) {
+          .builder-grid {
+            grid-template-columns: 1fr;
+          }
+
+          .builder-summary-box {
+            position: static;
+          }
+        }
+
+        @media (max-width: 600px) {
+          .contact-fields-grid {
+            grid-template-columns: 1fr;
+          }
+        }
+      `}</style>
     </section>
   );
 }

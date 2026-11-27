@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useLanguage } from '@/lib/LanguageContext';
+import { useSiteConfig } from '@/lib/SiteConfigContext';
 
 const DEFAULT_ADDRESS =
   'TA-118/3, Gulshan Badda Link Road, Behind PRAN Center, Dhaka, Bangladesh.';
@@ -11,42 +12,58 @@ const EMBED_MAP_URL =
 
 export default function Footer() {
   const { lang } = useLanguage();
-  const [footerData, setFooterData] = useState({
-    whatsappNumber: '8801711000000',
-    footer: {
-      address: DEFAULT_ADDRESS,
-      hotline: '+৮৮০ ১৭১১-০০০০০০',
-      email: 'info@shebatravelsbd.com',
-    },
-  });
+  const { config, hydrated } = useSiteConfig();
+
+  const [apiFooterData, setApiFooterData] = useState(null);
 
   useEffect(() => {
     fetch('/api/admin/data')
       .then((res) => res.json())
       .then((data) => {
-        if (data) {
-          setFooterData({
-            ...data,
-            footer: {
-              ...data.footer,
-              address: data.footer?.address || DEFAULT_ADDRESS,
-            },
-          });
-        }
+        if (data) setApiFooterData(data);
       })
-      .catch((err) => console.error(err));
+      .catch(() => {});
   }, []);
 
-  const officeAddress = footerData.footer?.address || DEFAULT_ADDRESS;
+  const adminFooter = config?.footer || {};
+
+  const officeAddress =
+    (hydrated && adminFooter.address) ||
+    apiFooterData?.footer?.address ||
+    DEFAULT_ADDRESS;
+
+  const hotline =
+    (hydrated && adminFooter.hotline) ||
+    apiFooterData?.footer?.hotline ||
+    '+৮৮০ ১৭১১-০০০০০০';
+
+  const email =
+    (hydrated && adminFooter.email) ||
+    apiFooterData?.footer?.email ||
+    'info@shebatravelsbd.com';
+
+  const whatsappNumber =
+    (hydrated && adminFooter.whatsappNumber) ||
+    apiFooterData?.whatsappNumber ||
+    '8801711000000';
+
+  const copyrightText =
+    (hydrated && adminFooter.copyright) ||
+    '© ২০২৬ Sheba Travels International. All rights reserved.';
+
+  const companyLinks = Array.isArray(adminFooter.companyLinks) ? adminFooter.companyLinks : [];
+  const usefulLinks = Array.isArray(adminFooter.usefulLinks) ? adminFooter.usefulLinks : [];
+  const helpLinks = Array.isArray(adminFooter.helpLinks) ? adminFooter.helpLinks : [];
+  const socials = adminFooter.socials || {};
 
   const whatsappMessage =
     lang === 'bn'
       ? 'আসসালামু আলাইকুম, আমি সেবা ট্রাভেলস ইন্টারন্যাশনাল থেকে প্যাকেজ ও ফ্লাইট সম্পর্কে জানতে চাই।'
       : 'Assalamu Alaikum, I would like to inquire about packages and flights at Sheba Travels International.';
 
-  const whatsappHref = `https://wa.me/${
-    footerData.whatsappNumber || '8801711000000'
-  }?text=${encodeURIComponent(whatsappMessage)}`;
+  const whatsappHref = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+    whatsappMessage
+  )}`;
 
   return (
     <footer id="footer" className="robi-footer-section">
@@ -61,11 +78,11 @@ export default function Footer() {
             />
             <p className="robi-footer-address">{officeAddress}</p>
             <p className="robi-footer-contact">
-              {lang === 'bn' ? 'হটলাইন:' : 'Hotline:'} {footerData.footer?.hotline}
+              {lang === 'bn' ? 'হটলাইন:' : 'Hotline:'} {hotline}
             </p>
-            {footerData.footer?.email && (
+            {email && (
               <p className="robi-footer-contact">
-                {lang === 'bn' ? 'ইমেইল:' : 'Email:'} {footerData.footer.email}
+                {lang === 'bn' ? 'ইমেইল:' : 'Email:'} {email}
               </p>
             )}
 
@@ -87,12 +104,11 @@ export default function Footer() {
           <div className="footer-col">
             <h4>{lang === 'bn' ? 'কোম্পানি' : 'Company'}</h4>
             <ul>
-              <li><a href="#">{lang === 'bn' ? 'আমাদের সম্পর্কে' : 'About Us'}</a></li>
-              <li><a href="#">{lang === 'bn' ? 'কোম্পানি প্রফাইল' : 'Company Profile'}</a></li>
-              <li><a href="#">{lang === 'bn' ? 'পরিচালক পর্ষদ' : 'Board of Directors'}</a></li>
-           
-              <li><a href="#">{lang === 'bn' ? 'নোটিশ' : 'Notice'}</a></li>
-              <li><a href="#">{lang === 'bn' ? 'ক্যারিয়ার' : 'Career'}</a></li>
+              {companyLinks.map((item) => (
+                <li key={item.id}>
+                  <a href={item.href || '#'}>{lang === 'bn' ? item.labelBn : item.labelEn}</a>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -100,11 +116,11 @@ export default function Footer() {
           <div className="footer-col">
             <h4>{lang === 'bn' ? 'দরকারী লিংক' : 'Useful Links'}</h4>
             <ul>
-              <li><a href="#">{lang === 'bn' ? 'সার্কল বাংলাদেশ' : 'Cirkle Bangladesh'}</a></li>
-
-              <li><a href="#">{lang === 'bn' ? 'বিডি টিকেমস' : 'BD Tickets'}</a></li>
-              <li><a href="#">{lang === 'bn' ? 'সেবা শপ' : 'Sheba Shop'}</a></li>
-              <li><a href="#">{lang === 'bn' ? 'বিনেজ কাফেলা' : 'Binge Kafela'}</a></li>
+              {usefulLinks.map((item) => (
+                <li key={item.id}>
+                  <a href={item.href || '#'}>{lang === 'bn' ? item.labelBn : item.labelEn}</a>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -112,10 +128,11 @@ export default function Footer() {
           <div className="footer-col">
             <h4>{lang === 'bn' ? 'সহায়তা' : 'Help'}</h4>
             <ul>
-              <li><a href="#">{lang === 'bn' ? 'সাপোর্ট চ্যানেল' : 'Speak Up Channel'}</a></li>
-              <li><a href="#">{lang === 'bn' ? 'ফেক ওয়েবসাইট রিপোর্ট' : 'Report A Fake Website'}</a></li>
-              <li><a href="#">{lang === 'bn' ? 'এবিএসি পলিসি' : 'ABAC Policy'}</a></li>
-              <li><a href="#builder">{lang === 'bn' ? 'গ্রাহক সহায়তা' : 'Support'}</a></li>
+              {helpLinks.map((item) => (
+                <li key={item.id}>
+                  <a href={item.href || '#'}>{lang === 'bn' ? item.labelBn : item.labelEn}</a>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -124,17 +141,17 @@ export default function Footer() {
             <h4>{lang === 'bn' ? 'সোশ্যাল মিডিয়া' : 'Socials'}</h4>
             <ul className="social-links-list">
               <li>
-                <a href="https://facebook.com" target="_blank" rel="noreferrer">
+                <a href={socials.facebook || 'https://facebook.com'} target="_blank" rel="noreferrer">
                   <span className="social-icon fb">f</span> Facebook
                 </a>
               </li>
               <li>
-                <a href="https://twitter.com" target="_blank" rel="noreferrer">
+                <a href={socials.twitter || 'https://twitter.com'} target="_blank" rel="noreferrer">
                   <span className="social-icon tw">𝕏</span> Twitter/X
                 </a>
               </li>
               <li>
-                <a href="https://instagram.com" target="_blank" rel="noreferrer">
+                <a href={socials.instagram || 'https://instagram.com'} target="_blank" rel="noreferrer">
                   <span className="social-icon ig">📷</span> Instagram
                 </a>
               </li>
@@ -144,15 +161,13 @@ export default function Footer() {
 
         {/* Footer Bottom Bar */}
         <div className="robi-footer-bottom">
-          <div className="footer-copyright">
-            © ২০২৬ Sheba Travels International. All rights reserved.
-          </div>
+          <div className="footer-copyright">{copyrightText}</div>
           <div className="footer-policy-links">
             <a href="#">{lang === 'bn' ? 'প্রাইভেসি নোটিশ' : 'Privacy Notice'}</a>
             <a href="#">{lang === 'bn' ? 'শর্তাবলী' : 'Terms of Use'}</a>
             <a href="#">{lang === 'bn' ? 'কুকিজ পলিসি' : 'Cookies Policy'}</a>
             <a href="#">{lang === 'bn' ? 'সিকিউরিটি পলিসি' : 'Data Policy and Security'}</a>
-            <a href="#">{lang === 'bn' ? 'এআই প্রিনিপলস' : 'AI Principles'}</a>
+            <a href="#">{lang === 'bn' ? 'এআই প্রিন্সিপলস' : 'AI Principles'}</a>
           </div>
         </div>
       </div>
