@@ -4,6 +4,23 @@ import { useState, useMemo } from 'react';
 import { useLanguage } from '@/lib/LanguageContext';
 import { useSiteConfig } from '@/lib/SiteConfigContext';
 
+// Steps whose price is a fixed one-time charge (does NOT multiply by traveler count)
+const ONE_TIME_STEP_KEYS = new Set([
+  'makkahHotel', // 4. Choose Makkah Hotel
+  'madinahHotel', // 5. Choose Madinah Hotel
+  'room', // 6. Select Room Sharing
+  'ziyarah', // 9. Choose Ziyarah Package
+  'guide', // 10. Muallim Guide & Travelers
+]);
+
+const ONE_TIME_STEP_IDS = new Set([
+  'step-makkah',
+  'step-madinah',
+  'step-room',
+  'step-ziyarah',
+  'step-guide',
+]);
+
 export default function Builder() {
   const { lang } = useLanguage();
   const { config } = useSiteConfig();
@@ -57,6 +74,11 @@ export default function Builder() {
         const chosenOption = step.options.find((opt) => opt.id === chosenOptionId);
         if (!chosenOption) return null;
 
+        const isOneTime =
+          Boolean(step.isOneTime) ||
+          ONE_TIME_STEP_KEYS.has(step.key) ||
+          ONE_TIME_STEP_IDS.has(step.id);
+
         return {
           stepId: step.id,
           stepKey: step.key,
@@ -64,16 +86,31 @@ export default function Builder() {
           stepTitle: lang === 'bn' ? step.titleBn : step.titleEn,
           optionLabel: lang === 'bn' ? chosenOption.labelBn : chosenOption.labelEn,
           price: Number(chosenOption.price) || 0,
+          isOneTime,
         };
       })
       .filter(Boolean);
   }, [steps, selections, lang]);
 
-  const perPersonTotal = useMemo(() => {
-    return selectedSummaryItems.reduce((sum, item) => sum + item.price, 0);
-  }, [selectedSummaryItems]);
+  // Separate per-person items from fixed one-time items
+  const { perPersonTotal, oneTimeTotal, grandTotal } = useMemo(() => {
+    let perPersonSum = 0;
+    let oneTimeSum = 0;
 
-  const grandTotal = perPersonTotal * travelers;
+    for (const item of selectedSummaryItems) {
+      if (item.isOneTime) {
+        oneTimeSum += item.price;
+      } else {
+        perPersonSum += item.price;
+      }
+    }
+
+    return {
+      perPersonTotal: perPersonSum,
+      oneTimeTotal: oneTimeSum,
+      grandTotal: perPersonSum * travelers + oneTimeSum,
+    };
+  }, [selectedSummaryItems, travelers]);
 
   const formatBDT = (amount) => `৳${Number(amount || 0).toLocaleString('en-US')}`;
 
@@ -88,7 +125,8 @@ export default function Builder() {
   }
 
   const currentSelectedOptionId = selections[currentStep.key] || '';
-  const shouldRenderContactForm = showContactForm || (isLastStep && Boolean(currentSelectedOptionId));
+  const shouldRenderContactForm =
+    showContactForm || (isLastStep && Boolean(currentSelectedOptionId));
 
   return (
     <section id="builder" className="builder-section">
@@ -137,7 +175,7 @@ export default function Builder() {
 
         {/* Main 2-Column Workspace */}
         <div className="builder-grid">
-          {/* LEFT: Active Step Card (No pricing shown on option cards + Contact form in left box) */}
+          {/* LEFT: Active Step Card */}
           <div className="builder-wizard-box">
             <div className="wizard-top-meta">
               <span className="wizard-step-counter">
@@ -205,8 +243,8 @@ export default function Builder() {
                   </strong>
                   <small>
                     {lang === 'bn'
-                      ? 'জনপ্রতি মূল্যের সাথে যাত্রী সংখ্যা গুণ হবে'
-                      : 'Multiplies per-person package cost'}
+                      ? 'শুধুমাত্র জনপ্রতি ধাপগুলোর সাথে যাত্রী সংখ্যা গুণ হবে (হোটেল, রুম, জিয়ারাহ ও মুয়াল্লিম এককালীন)'
+                      : 'Multiplies per-person steps only (Hotel, Room, Ziyarah & Muallim are fixed one-time)'}
                   </small>
                 </div>
 
@@ -234,9 +272,7 @@ export default function Builder() {
             {shouldRenderContactForm && (
               <form onSubmit={handleConfirmSubmit} className="left-contact-form-box">
                 <h4>
-                  {lang === 'bn'
-                    ? 'যাত্রীর যোগাযোগের তথ্য'
-                    : 'Your Contact Details'}
+                  {lang === 'bn' ? 'যাত্রীর যোগাযোগের তথ্য' : 'Your Contact Details'}
                 </h4>
                 <p>
                   {lang === 'bn'
@@ -282,7 +318,7 @@ export default function Builder() {
                       type="email"
                       value={customerEmail}
                       onChange={(e) => setCustomerEmail(e.target.value)}
-                      placeholder={lang === 'bn' ? 'example@email.com' : 'example@email.com'}
+                      placeholder="example@email.com"
                     />
                   </div>
 
@@ -393,7 +429,18 @@ export default function Builder() {
                       title={lang === 'bn' ? 'পরিবর্তন করতে ক্লিক করুন' : 'Click to edit step'}
                     >
                       <div className="summary-item-text">
-                        <span className="summary-step-label">{item.stepTitle}</span>
+                        <span className="summary-step-label">
+                          {item.stepTitle} •{' '}
+                          <em className={`charge-badge ${item.isOneTime ? 'fixed' : 'per-pax'}`}>
+                            {item.isOneTime
+                              ? lang === 'bn'
+                                ? 'এককালীন'
+                                : 'One-time'
+                              : lang === 'bn'
+                              ? 'জনপ্রতি'
+                              : 'Per person'}
+                          </em>
+                        </span>
                         <strong className="summary-option-label">{item.optionLabel}</strong>
                       </div>
                       <span className="summary-item-price">
@@ -409,9 +456,24 @@ export default function Builder() {
 
                 <div className="summary-totals-block">
                   <div className="summary-row-line">
-                    <span>{lang === 'bn' ? 'জনপ্রতি মূল্য' : 'Per Person'}</span>
-                    <strong>{formatBDT(perPersonTotal)}</strong>
+                    <span>
+                      {lang === 'bn'
+                        ? `জনপ্রতি প্যাকেজ খরচ (× ${travelers} জন)`
+                        : `Per-Person Cost (× ${travelers})`}
+                    </span>
+                    <strong>{formatBDT(perPersonTotal * travelers)}</strong>
                   </div>
+
+                  {oneTimeTotal > 0 && (
+                    <div className="summary-row-line">
+                      <span>
+                        {lang === 'bn'
+                          ? 'এককালীন প্যাকেজ চার্জ (স্থির)'
+                          : 'One-Time Fixed Charges'}
+                      </span>
+                      <strong>{formatBDT(oneTimeTotal)}</strong>
+                    </div>
+                  )}
 
                   <div className="summary-row-line">
                     <span>{lang === 'bn' ? 'যাত্রী সংখ্যা' : 'Travelers'}</span>
@@ -673,6 +735,7 @@ export default function Builder() {
         .wizard-travelers-bar small {
           color: #64748b;
           font-size: 0.8rem;
+          display: block;
         }
 
         .travelers-stepper {
@@ -886,6 +949,24 @@ export default function Builder() {
           font-size: 0.75rem;
           color: #64748b;
           margin-bottom: 2px;
+        }
+
+        .charge-badge {
+          font-style: normal;
+          font-weight: 700;
+          font-size: 0.7rem;
+          padding: 1px 6px;
+          border-radius: 999px;
+        }
+
+        .charge-badge.fixed {
+          background: #fef3c7;
+          color: #92400e;
+        }
+
+        .charge-badge.per-pax {
+          background: #e0f2fe;
+          color: #0369a1;
         }
 
         .summary-option-label {

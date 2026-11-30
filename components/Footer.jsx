@@ -35,17 +35,17 @@ export default function Footer() {
   const hotline =
     (hydrated && adminFooter.hotline) ||
     apiFooterData?.footer?.hotline ||
-    '+৮৮০ ১৭১১-০০০০০০';
+    '+8801679091773';
 
   const email =
     (hydrated && adminFooter.email) ||
     apiFooterData?.footer?.email ||
-    'info@shebatravelsbd.com';
+    'info@shebatravels.net';
 
   const whatsappNumber =
     (hydrated && adminFooter.whatsappNumber) ||
     apiFooterData?.whatsappNumber ||
-    '8801711000000';
+    '+8801679091773';
 
   const copyrightText =
     (hydrated && adminFooter.copyright) ||

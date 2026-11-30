@@ -5,7 +5,7 @@ import { useLanguage } from '@/lib/LanguageContext';
 
 export default function WhatsAppFloat() {
   const { lang } = useLanguage();
-  const [whatsappNumber, setWhatsappNumber] = useState('8801711000000');
+  const [whatsappNumber, setWhatsappNumber] = useState('8801679091773');
 
   useEffect(() => {
     fetch('/api/admin/data')

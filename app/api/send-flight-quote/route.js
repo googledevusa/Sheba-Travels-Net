@@ -18,7 +18,7 @@ export async function POST(req) {
     const smtpUser = (process.env.SMTP_USER || '').trim();
     const smtpPass = (process.env.SMTP_PASSWORD || process.env.SMTP_PASS || '').replace(/\s+/g, '');
     const adminEmail =
-      process.env.SMTP_RECIPIENT || process.env.ADMIN_EMAIL || smtpUser || 'info@shebatravelsbd.com';
+      process.env.SMTP_RECIPIENT || process.env.ADMIN_EMAIL || smtpUser || 'info@shebatravels.net';
 
     if (!smtpUser || !smtpPass) {
       return NextResponse.json(
