@@ -6,20 +6,49 @@ import { useSiteConfig } from '@/lib/SiteConfigContext';
 
 // Steps whose price is a fixed one-time charge (does NOT multiply by traveler count)
 const ONE_TIME_STEP_KEYS = new Set([
-  'makkahHotel', // 4. Choose Makkah Hotel
-  'madinahHotel', // 5. Choose Madinah Hotel
-  'room', // 6. Select Room Sharing
-  'ziyarah', // 9. Choose Ziyarah Package
-  'guide', // 10. Muallim Guide & Travelers
+  'hotel', // 4. Merged Makkah & Madinah Hotel (multiplies by Step 1 days)
+  'makkahHotel',
+  'madinahHotel',
+  'room', // 5. Select Room Sharing
+  'ziyarah', // 8. Choose Ziyarah Package
+  'guide', // 9. Muallim Guide & Travelers
 ]);
 
 const ONE_TIME_STEP_IDS = new Set([
+  'step-hotel',
   'step-makkah',
   'step-madinah',
   'step-room',
   'step-ziyarah',
   'step-guide',
 ]);
+
+// Steps whose price multiplies by Step 1 trip duration (7, 10, 14 days)
+const DURATION_MULTIPLIED_STEP_KEYS = new Set(['hotel', 'makkahHotel', 'madinahHotel']);
+const DURATION_MULTIPLIED_STEP_IDS = new Set(['step-hotel', 'step-makkah', 'step-madinah']);
+
+function extractDurationDays(durationStep, selectedDurationId) {
+  if (!durationStep || !selectedDurationId) return 1;
+  const opt = durationStep.options?.find((o) => o.id === selectedDurationId);
+  if (!opt) return 1;
+
+  if (typeof opt.days === 'number' && opt.days > 0) {
+    return opt.days;
+  }
+
+  // Parse 7, 10, 14 (or Bangla digits ৭, ১০, ১৪) from id or English/Bangla label
+  const normalizedText = `${opt.id} ${opt.labelEn || ''} ${opt.labelBn || ''}`.replace(
+    /[০-৯]/g,
+    (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d)
+  );
+  const match = normalizedText.match(/(\d+)/);
+  if (match) {
+    const parsed = Number(match[1]);
+    if (parsed > 0) return parsed;
+  }
+
+  return 1;
+}
 
 export default function Builder() {
   const { lang } = useLanguage();
@@ -44,6 +73,17 @@ export default function Builder() {
   const safeStepIdx = Math.min(currentStepIdx, Math.max(totalSteps - 1, 0));
   const currentStep = steps[safeStepIdx] || null;
   const isLastStep = safeStepIdx === totalSteps - 1;
+
+  // Step 1 duration days (7, 10, 14 — defaults to 1 until Step 1 is picked)
+  const durationStep = useMemo(
+    () => steps.find((s) => s.key === 'duration' || s.id === 'step-duration') || steps[0],
+    [steps]
+  );
+  const hasSelectedDuration = Boolean(durationStep && selections[durationStep.key]);
+  const durationDays = useMemo(
+    () => extractDurationDays(durationStep, durationStep ? selections[durationStep.key] : ''),
+    [durationStep, selections]
+  );
 
   const handleSelectOption = (stepKey, optionId) => {
     setSelections((prev) => ({
@@ -79,18 +119,30 @@ export default function Builder() {
           ONE_TIME_STEP_KEYS.has(step.key) ||
           ONE_TIME_STEP_IDS.has(step.id);
 
+        const multipliesByDays =
+          Boolean(step.multiplyByDuration) ||
+          DURATION_MULTIPLIED_STEP_KEYS.has(step.key) ||
+          DURATION_MULTIPLIED_STEP_IDS.has(step.id);
+
+        const unitPrice = Number(chosenOption.price) || 0;
+        const dayMultiplier = multipliesByDays ? durationDays : 1;
+        const effectivePrice = unitPrice * dayMultiplier;
+
         return {
           stepId: step.id,
           stepKey: step.key,
           stepIndex: index,
           stepTitle: lang === 'bn' ? step.titleBn : step.titleEn,
           optionLabel: lang === 'bn' ? chosenOption.labelBn : chosenOption.labelEn,
-          price: Number(chosenOption.price) || 0,
+          unitPrice,
+          dayMultiplier,
+          multipliesByDays,
+          price: effectivePrice,
           isOneTime,
         };
       })
       .filter(Boolean);
-  }, [steps, selections, lang]);
+  }, [steps, selections, lang, durationDays]);
 
   // Separate per-person items from fixed one-time items
   const { perPersonTotal, oneTimeTotal, grandTotal } = useMemo(() => {
@@ -442,6 +494,13 @@ export default function Builder() {
                           </em>
                         </span>
                         <strong className="summary-option-label">{item.optionLabel}</strong>
+                        {item.multipliesByDays && hasSelectedDuration && item.unitPrice > 0 && (
+                          <small className="summary-formula-hint">
+                            {lang === 'bn'
+                              ? `${formatBDT(item.unitPrice)} × ${item.dayMultiplier} দিন`
+                              : `${formatBDT(item.unitPrice)} × ${item.dayMultiplier} days`}
+                          </small>
+                        )}
                       </div>
                       <span className="summary-item-price">
                         {item.price > 0
@@ -970,8 +1029,17 @@ export default function Builder() {
         }
 
         .summary-option-label {
+          display: block;
           font-size: 0.9rem;
           color: #0f172a;
+        }
+
+        .summary-formula-hint {
+          display: block;
+          font-size: 0.76rem;
+          color: #0369a1;
+          font-weight: 600;
+          margin-top: 2px;
         }
 
         .summary-item-price {

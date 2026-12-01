@@ -20,7 +20,7 @@ export const DEFAULT_HEADER_CONFIG = {
 export const DEFAULT_FOOTER_CONFIG = {
   address: 'TA-118/3, Gulshan Badda Link Road, Behind PRAN Center, Dhaka, Bangladesh.',
   hotline: '+৮৮০ ১৭১১-০০০০০০',
-  email: 'info@shebatravelsbd.com',
+  email: 'info@shebatravels.net',
   whatsappNumber: '8801711000000',
   copyright: '© ২০২৬ Sheba Travels International. All rights reserved.',
   socials: {
@@ -146,9 +146,9 @@ export const DEFAULT_BUILDER_STEPS = [
     titleBn: '১. সফরের সময়কাল নির্বাচন করুন',
     titleEn: '1. Choose Trip Duration',
     options: [
-      { id: '7d', labelBn: '৭ দিনের পরিকল্পনা', labelEn: '7 Days Plan', descBn: 'সংক্ষিপ্ত ওমরাহ সফর', descEn: 'Short Umrah trip', price: 36000 },
-      { id: '10d', labelBn: '১০ দিনের পরিকল্পনা', labelEn: '10 Days Plan', descBn: 'স্ট্যান্ডার্ড ওমরাহ সফর', descEn: 'Standard Umrah trip', price: 45000 },
-      { id: '14d', labelBn: '১৪ দিনের পরিকল্পনা', labelEn: '14 Days Plan', descBn: 'পূর্ণাঙ্গ মক্কা ও মদিনা সফর', descEn: 'Complete Makkah & Madinah stay', price: 56000 },
+      { id: '7d', days: 7, labelBn: '৭ দিনের পরিকল্পনা', labelEn: '7 Days Plan', descBn: 'সংক্ষিপ্ত ওমরাহ সফর', descEn: 'Short Umrah trip', price: 36000 },
+      { id: '10d', days: 10, labelBn: '১০ দিনের পরিকল্পনা', labelEn: '10 Days Plan', descBn: 'স্ট্যান্ডার্ড ওমরাহ সফর', descEn: 'Standard Umrah trip', price: 45000 },
+      { id: '14d', days: 14, labelBn: '১৪ দিনের পরিকল্পনা', labelEn: '14 Days Plan', descBn: 'পূর্ণাঙ্গ মক্কা ও মদিনা সফর', descEn: 'Complete Makkah & Madinah stay', price: 56000 },
     ],
   },
   {
@@ -172,32 +172,45 @@ export const DEFAULT_BUILDER_STEPS = [
     ],
   },
   {
-    id: 'step-makkah',
-    key: 'makkahHotel',
-    titleBn: '৪. মক্কায় হোটেলের মান নির্বাচন করুন',
-    titleEn: '4. Choose Makkah Hotel',
+    id: 'step-hotel',
+    key: 'hotel',
+    isOneTime: true,
+    multiplyByDuration: true,
+    titleBn: '৪. মক্কা ও মদিনার হোটেল নির্বাচন করুন',
+    titleEn: '4. Choose Makkah & Madinah Hotel',
     options: [
-      { id: 'makkah_std', labelBn: 'মক্কা ৩★ স্ট্যান্ডার্ড হোটেল', labelEn: 'Makkah 3★ Standard Hotel', descBn: 'হারাম শরীফ থেকে ৬০০-৮০০ মিটার', descEn: '600-800m from Haram', price: 0 },
-      { id: 'makkah_4', labelBn: 'মক্কা ৪★ প্রিমিয়াম হোটেল', labelEn: 'Makkah 4★ Premium Hotel', descBn: 'হারাম শরীফ থেকে ২৫০-৪০০ মিটার', descEn: '250-400m from Haram', price: 14000 },
-      { id: 'makkah_5', labelBn: 'মক্কা ৫★ ক্লক টাওয়ার / হারাম ভিউ', labelEn: 'Makkah 5★ Clock Tower / Haram View', descBn: '০ মিটার হারাম চত্বর সংলগ্ন', descEn: '0m adjacent to Haram courtyard', price: 32000 },
-    ],
-  },
-  {
-    id: 'step-madinah',
-    key: 'madinahHotel',
-    titleBn: '৫. মদিনায় হোটেলের মান নির্বাচন করুন',
-    titleEn: '5. Choose Madinah Hotel',
-    options: [
-      { id: 'madinah_std', labelBn: 'মদিনা ৩★ স্ট্যান্ডার্ড হোটেল', labelEn: 'Madinah 3★ Standard Hotel', descBn: 'মসজিদে নববী থেকে ৩০০-৫০০ মিটার', descEn: '300-500m from Masjid an-Nabawi', price: 0 },
-      { id: 'madinah_4', labelBn: 'মদিনা ৪★ প্রিমিয়াম হোটেল', labelEn: 'Madinah 4★ Premium Hotel', descBn: 'মসজিদে নববী থেকে ১৫০-২৫০ মিটার', descEn: '150-250m from Masjid an-Nabawi', price: 11000 },
-      { id: 'madinah_5', labelBn: 'মদিনা ৫★ মার্কাজিয়া হোটেল', labelEn: 'Madinah 5★ Markazia Hotel', descBn: 'মসজিদে নববীর একদম নিকটে', descEn: 'Steps from Masjid an-Nabawi', price: 24000 },
+      {
+        id: 'hotel_3star',
+        labelBn: 'মক্কা ও মদিনা ৩★ স্ট্যান্ডার্ড হোটেল',
+        labelEn: 'Makkah & Madinah 3★ Standard Hotel',
+        descBn: 'মক্কা হারাম থেকে ৬০০-৮০০মি এবং মদিনা নববী থেকে ৩০০-৫০০মি (প্রতি দিনের হারে হিসাব হবে)',
+        descEn: 'Makkah 600-800m from Haram & Madinah 300-500m from Nabawi (multiplied by trip days)',
+        price: 3500,
+      },
+      {
+        id: 'hotel_4star',
+        labelBn: 'মক্কা ও মদিনা ৪★ প্রিমিয়াম হোটেল',
+        labelEn: 'Makkah & Madinah 4★ Premium Hotel',
+        descBn: 'মক্কা হারাম থেকে ২৫০-৪০০মি এবং মদিনা নববী থেকে ১৫০-২৫০মি (প্রতি দিনের হারে হিসাব হবে)',
+        descEn: 'Makkah 250-400m from Haram & Madinah 150-250m from Nabawi (multiplied by trip days)',
+        price: 6500,
+      },
+      {
+        id: 'hotel_5star',
+        labelBn: 'মক্কা ও মদিনা ৫★ ক্লক টাওয়ার / মার্কাজিয়া হোটেল',
+        labelEn: 'Makkah & Madinah 5★ Clock Tower / Markazia Hotel',
+        descBn: 'হারাম চত্বর ও মসজিদে নববীর একদম নিকটে (প্রতি দিনের হারে হিসাব হবে)',
+        descEn: 'Steps from Masjid al-Haram & Masjid an-Nabawi (multiplied by trip days)',
+        price: 12000,
+      },
     ],
   },
   {
     id: 'step-room',
     key: 'room',
-    titleBn: '৬. রুম শেয়ারিং ধরন নির্বাচন করুন',
-    titleEn: '6. Select Room Sharing',
+    isOneTime: true,
+    titleBn: '৫. রুম শেয়ারিং ধরন নির্বাচন করুন',
+    titleEn: '5. Select Room Sharing',
     options: [
       { id: 'quad', labelBn: '৪ বেড শেয়ারিং (Quad)', labelEn: 'Quad Sharing (4 Beds)', descBn: 'প্রতি রুমে ৪ জন', descEn: '4 pilgrims per room', price: 0 },
       { id: 'triple', labelBn: '৩ বেড শেয়ারিং (Triple)', labelEn: 'Triple Sharing (3 Beds)', descBn: 'প্রতি রুমে ৩ জন', descEn: '3 pilgrims per room', price: 7000 },
@@ -207,8 +220,8 @@ export const DEFAULT_BUILDER_STEPS = [
   {
     id: 'step-transport',
     key: 'transport',
-    titleBn: '৭. সৌদি আরবে যাতায়াত ব্যবস্থা',
-    titleEn: '7. Saudi Local Transport',
+    titleBn: '৬. সৌদি আরবে যাতায়াত ব্যবস্থা',
+    titleEn: '6. Saudi Local Transport',
     options: [
       { id: 'bus', labelBn: 'গ্রুপ এসি বাস ট্রান্সফার', labelEn: 'Group AC Bus Transfer', descBn: 'জেদ্দা – মক্কা – মদিনা এসি বাস', descEn: 'Jeddah – Makkah – Madinah AC bus', price: 0 },
       { id: 'private_car', labelBn: 'প্রাইভেট জিএমসি / কার', labelEn: 'Private GMC / Car', descBn: 'পরিবারের জন্য আলাদা গাড়ি', descEn: 'Dedicated private vehicle', price: 12000 },
@@ -218,8 +231,8 @@ export const DEFAULT_BUILDER_STEPS = [
   {
     id: 'step-meal',
     key: 'meal',
-    titleBn: '৮. খাবার প্যাকেজ নির্বাচন করুন',
-    titleEn: '8. Select Meal Plan',
+    titleBn: '৭. খাবার প্যাকেজ নির্বাচন করুন',
+    titleEn: '7. Select Meal Plan',
     options: [
       { id: 'no_meal', labelBn: 'খাবার ব্যতীত (Room Only)', labelEn: 'Room Only (No Meals)', descBn: 'নিজস্ব ব্যবস্থাপনায় খাবার', descEn: 'Meals on your own', price: 0 },
       { id: 'breakfast', labelBn: 'সকালের নাশতা (Breakfast)', labelEn: 'Daily Breakfast', descBn: 'হোটেল বুফে ব্রেকফাস্ট', descEn: 'Hotel buffet breakfast', price: 6500 },
@@ -229,8 +242,9 @@ export const DEFAULT_BUILDER_STEPS = [
   {
     id: 'step-ziyarah',
     key: 'ziyarah',
-    titleBn: '৯. জিয়ারাহ প্যাকেজ নির্বাচন করুন',
-    titleEn: '9. Choose Ziyarah Package',
+    isOneTime: true,
+    titleBn: '৮. জিয়ারাহ প্যাকেজ নির্বাচন করুন',
+    titleEn: '8. Choose Ziyarah Package',
     options: [
       { id: 'standard_ziyarah', labelBn: 'মক্কা ও মদিনা ঐতিহাসিক জিয়ারাহ', labelEn: 'Makkah & Madinah Historical Ziyarah', descBn: 'গাইডসহ প্রধান জিয়ারাহ স্থানসমূহ', descEn: 'Guided visit to key historical sites', price: 0 },
       { id: 'extended_taif', labelBn: 'তায়েফ ও বদরসহ বিশেষ জিয়ারাহ', labelEn: 'Extended Ziyarah (Taif & Badr)', descBn: 'তায়েফ ও বদর প্রান্তর ভ্রমণ', descEn: 'Includes Taif & Badr excursion', price: 6500 },
@@ -239,8 +253,9 @@ export const DEFAULT_BUILDER_STEPS = [
   {
     id: 'step-guide',
     key: 'guide',
-    titleBn: '১০. মুয়াল্লিম ও যাত্রী সংখ্যা নির্ধারণ করুন',
-    titleEn: '10. Muallim Guide & Travelers',
+    isOneTime: true,
+    titleBn: '৯. মুয়াল্লিম ও যাত্রী সংখ্যা নির্ধারণ করুন',
+    titleEn: '9. Muallim Guide & Travelers',
     isTravelerStep: true,
     options: [
       { id: 'group_muallim', labelBn: 'অভিজ্ঞ মুয়াল্লিম ও গ্রুপ গাইড', labelEn: 'Experienced Muallim & Group Guide', descBn: 'ওমরাহ পালনে সার্বক্ষণিক দিকনির্দেশনা', descEn: 'Step-by-step Umrah guidance', price: 0 },
@@ -283,6 +298,20 @@ const FALLBACK_CONTEXT = {
 
 const SiteConfigContext = createContext(null);
 
+function migrateBuilderSteps(steps) {
+  if (!Array.isArray(steps) || !steps.length) return DEFAULT_BUILDER_STEPS;
+
+  const hasLegacySplitHotels = steps.some(
+    (s) => s.key === 'makkahHotel' || s.key === 'madinahHotel'
+  );
+
+  if (hasLegacySplitHotels) {
+    return DEFAULT_BUILDER_STEPS;
+  }
+
+  return steps;
+}
+
 function normalizeParsedConfig(parsed, fallback) {
   return {
     header: {
@@ -312,10 +341,7 @@ function normalizeParsedConfig(parsed, fallback) {
     umrahPackages: Array.isArray(parsed?.umrahPackages)
       ? parsed.umrahPackages
       : fallback.umrahPackages,
-    builderSteps:
-      Array.isArray(parsed?.builderSteps) && parsed.builderSteps.length
-        ? parsed.builderSteps
-        : fallback.builderSteps,
+    builderSteps: migrateBuilderSteps(parsed?.builderSteps),
   };
 }
 
@@ -599,6 +625,8 @@ export function SiteConfigProvider({ children }) {
         key: newStep.key || id,
         titleBn: newStep.titleBn,
         titleEn: newStep.titleEn,
+        isOneTime: Boolean(newStep.isOneTime),
+        multiplyByDuration: Boolean(newStep.multiplyByDuration),
         isTravelerStep: Boolean(newStep.isTravelerStep),
         options: newStep.options?.length
           ? newStep.options
