@@ -4,9 +4,6 @@ import { useState, useEffect } from 'react';
 import AdminPanel from '@/components/AdminPanel';
 import { useLanguage } from '@/lib/LanguageContext';
 
-const ADMIN_SESSION_KEY = 'sheba_travels_admin_auth_v1';
-const ADMIN_PASSCODE = process.env.NEXT_PUBLIC_ADMIN_PASSCODE || 'sheba2026';
-
 export default function AdminPage() {
   const { lang, setLang } = useLanguage();
   const [authorized, setAuthorized] = useState(false);
@@ -15,44 +12,79 @@ export default function AdminPage() {
   const [authError, setAuthError] = useState('');
 
   useEffect(() => {
-    try {
-      const saved = window.sessionStorage.getItem(ADMIN_SESSION_KEY);
-      if (saved === 'true') {
-        setAuthorized(true);
-      }
-    } catch {
-      // Ignore storage access errors
-    } finally {
-      setCheckingAuth(false);
-    }
-  }, []);
+    let cancelled = false;
 
-  const handleLogin = (e) => {
+    fetch('/api/admin/auth', { cache: 'no-store' })
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.error || 'Unable to verify admin session.');
+        }
+        if (!cancelled) setAuthorized(Boolean(result.authorized));
+      })
+      .catch((error) => {
+        console.error('Unable to verify admin session:', error);
+        if (!cancelled) {
+          setAuthError(
+            lang === 'bn'
+              ? 'অ্যাডমিন লগইন যাচাই করা যায়নি। সার্ভার কনফিগারেশন পরীক্ষা করুন।'
+              : 'Unable to verify admin sign-in. Check the server configuration.'
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setCheckingAuth(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [lang]);
+
+  const handleLogin = async (e) => {
     e.preventDefault();
-    if (passcodeInput.trim() === ADMIN_PASSCODE) {
-      setAuthorized(true);
-      setAuthError('');
-      try {
-        window.sessionStorage.setItem(ADMIN_SESSION_KEY, 'true');
-      } catch {
-        // Ignore storage errors
+    setAuthError('');
+
+    try {
+      const response = await fetch('/api/admin/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ passcode: passcodeInput }),
+      });
+      const result = await response.json();
+
+      if (!response.ok) {
+        setAuthError(
+          response.status === 401
+            ? lang === 'bn'
+              ? 'ভুল পাসকোড! অনুগ্রহ করে সঠিক অ্যাডমিন পাসকোড দিন।'
+              : 'Incorrect passcode. Please enter the valid admin passcode.'
+            : result.error || 'Unable to sign in. Check the server configuration.'
+        );
+        return;
       }
-    } else {
+
+      setAuthorized(true);
+      setPasscodeInput('');
+    } catch (error) {
+      console.error('Admin sign-in request failed:', error);
       setAuthError(
         lang === 'bn'
-          ? 'ভুল পাসকোড! অনুগ্রহ করে সঠিক অ্যাডমিন পাসকোড দিন।'
-          : 'Incorrect passcode. Please enter the valid admin passcode.'
+          ? 'লগইন অনুরোধ সম্পন্ন হয়নি। আবার চেষ্টা করুন।'
+          : 'The sign-in request failed. Please try again.'
       );
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setAuthorized(false);
     setPasscodeInput('');
+
     try {
-      window.sessionStorage.removeItem(ADMIN_SESSION_KEY);
-    } catch {
-      // Ignore storage errors
+      const response = await fetch('/api/admin/auth', { method: 'DELETE' });
+      if (!response.ok) throw new Error(`Logout failed with status ${response.status}.`);
+    } catch (error) {
+      console.error('Admin sign-out request failed:', error);
     }
   };
 

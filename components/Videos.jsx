@@ -9,8 +9,14 @@ export default function Videos() {
 
   useEffect(() => {
     fetch('/api/admin/data')
-      .then((res) => res.json())
-      .then((data) => setVideos(data.videos || []));
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`Site data request failed with status ${response.status}.`);
+        }
+        return response.json();
+      })
+      .then((data) => setVideos(Array.isArray(data.videos) ? data.videos : []))
+      .catch((error) => console.error('Unable to load site videos:', error));
   }, []);
 
   return (

@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 
 const STORAGE_KEY = 'sheba_travels_site_config_v1';
 
@@ -243,11 +243,271 @@ export const DEFAULT_BUILDER_STEPS = [
     id: 'step-ziyarah',
     key: 'ziyarah',
     isOneTime: true,
-    titleBn: '৮. জিয়ারাহ প্যাকেজ নির্বাচন করুন',
-    titleEn: '8. Choose Ziyarah Package',
+    titleBn: '৮. মক্কা ও মদিনার জিয়ারাহ প্যাকেজ নির্বাচন করুন',
+    titleEn: '8. Choose Makkah & Madinah Ziyarah Packages',
+    selectionGroups: [
+      { key: 'madinah', titleBn: 'মদিনা', titleEn: 'Madinah' },
+      { key: 'makkah', titleBn: 'মক্কা', titleEn: 'Makkah' },
+    ],
     options: [
-      { id: 'standard_ziyarah', labelBn: 'মক্কা ও মদিনা ঐতিহাসিক জিয়ারাহ', labelEn: 'Makkah & Madinah Historical Ziyarah', descBn: 'গাইডসহ প্রধান জিয়ারাহ স্থানসমূহ', descEn: 'Guided visit to key historical sites', price: 0 },
-      { id: 'extended_taif', labelBn: 'তায়েফ ও বদরসহ বিশেষ জিয়ারাহ', labelEn: 'Extended Ziyarah (Taif & Badr)', descBn: 'তায়েফ ও বদর প্রান্তর ভ্রমণ', descEn: 'Includes Taif & Badr excursion', price: 6500 },
+      {
+        id: 'madinah-regular',
+        groupKey: 'madinah',
+        labelBn: 'রেগুলার প্যাকেজ',
+        labelEn: 'Regular Package',
+        descBn: 'মদিনা জিয়ারাহ',
+        descEn: 'Madinah ziyarat',
+        price: 10000,
+        detailsBn: [
+          'উহুদ পাহাড় ও শহীদে উহুদ জিয়ারত',
+          'মসজিদে কিবলাতাইন',
+          'খন্দকের যুদ্ধের স্থান / সাত মসজিদ',
+          'মসজিদে জুমা',
+          'মসজিদে কুবা',
+          'মসজিদে কুবার আশপাশের ঐতিহাসিক এলাকা',
+        ],
+        detailsEn: [
+          'Mount Uhud and the Uhud martyrs site',
+          'Masjid al-Qiblatayn',
+          'Battle of the Trench site / Seven Mosques',
+          'Masjid al-Jumuah',
+          'Masjid Quba',
+          'Historic area around Masjid Quba',
+        ],
+      },
+      {
+        id: 'madinah-standard',
+        groupKey: 'madinah',
+        labelBn: 'স্ট্যান্ডার্ড প্যাকেজ',
+        labelEn: 'Standard Package',
+        descBn: 'রেগুলার প্যাকেজের সব স্থানসহ',
+        descEn: 'Includes all Regular Package sites',
+        price: 18000,
+        detailsBn: [
+          'রেগুলার প্যাকেজের সব স্থান',
+          'উহুদ পাহাড়ের ঐতিহাসিক আশ্রয়স্থল',
+          'ওয়াদী আল-জিন / জিন পাহাড়',
+          'গারস কূপ',
+          'সালমান ফারসি (রা.)-এর বাগান',
+          'ফাতেমা (রা.)-এর বাড়ির ঐতিহাসিক স্থান',
+          'আরিস কূপ / বেরে খাতাম',
+          'কুলসুম ইবনে হাদাম (রা.)-এর বাড়ির ঐতিহাসিক স্থান',
+          'আবু আইয়ুব আনসারি (রা.)-এর বাড়ির ঐতিহাসিক স্থান',
+          'মসজিদে সুকাইয়া',
+        ],
+        detailsEn: [
+          'All Regular Package sites',
+          'Historic shelter site on Mount Uhud',
+          'Wadi al-Jinn / Jinn Mountain',
+          'Bir Ghars',
+          'Garden of Salman al-Farsi (RA)',
+          'Historic site of Fatimah (RA)’s house',
+          'Bir Aris / Bi’r Khatam',
+          'Historic site of Kulthum ibn Hadam (RA)’s house',
+          'Historic site of Abu Ayyub al-Ansari (RA)’s house',
+          'Masjid al-Suqya',
+        ],
+      },
+      {
+        id: 'madinah-premium',
+        groupKey: 'madinah',
+        labelBn: 'প্রিমিয়াম প্যাকেজ — মদিনা ও সাংস্কৃতিক অভিজ্ঞতা',
+        labelEn: 'Premium Package — Madinah & Cultural Experience',
+        descBn: 'স্ট্যান্ডার্ড প্যাকেজের নির্বাচিত গুরুত্বপূর্ণ স্থানসহ',
+        descEn: 'Includes selected key Standard Package sites',
+        price: 30000,
+        detailsBn: [
+          'স্ট্যান্ডার্ড প্যাকেজের নির্বাচিত গুরুত্বপূর্ণ সব স্থান',
+          'রাওহা কূপ',
+          'শিফা কূপ ও পানি সংগ্রহ',
+          'মসজিদে আরিশ',
+          'বদর যুদ্ধের ময়দানের ঐতিহাসিক অংশ',
+          'উটের খামার ও ঘোড়া নির্বাচন কেন্দ্র পরিদর্শন',
+          'সৌদি কফি ও খেজুরের অভিজ্ঞতা',
+          'ঐতিহ্যবাহী আরবীয় আতিথেয়তার অভিজ্ঞতা',
+        ],
+        detailsEn: [
+          'Selected key sites from the Standard Package',
+          'Bir Rawha',
+          'Bir Shifa and water collection',
+          'Masjid al-Arish',
+          'Historic area of the Battle of Badr',
+          'Visit to a camel farm and horse selection center',
+          'Saudi coffee and dates experience',
+          'Traditional Arab hospitality experience',
+        ],
+      },
+      {
+        id: 'madinah-super-premium',
+        groupKey: 'madinah',
+        labelBn: 'সুপার প্রিমিয়াম — মদিনা, বদর ও তাবুক',
+        labelEn: 'Super Premium — Madinah, Badr & Tabuk',
+        descBn: 'মদিনা, বদর ও তাবুকের বিস্তৃত ঐতিহাসিক ও সাংস্কৃতিক ভ্রমণ',
+        descEn: 'Extended historical and cultural visits in Madinah, Badr and Tabuk',
+        price: 50000,
+        detailsBn: [
+          'রেগুলার প্যাকেজের সব গুরুত্বপূর্ণ স্থান',
+          'স্ট্যান্ডার্ড প্যাকেজের বিস্তারিত ঐতিহাসিক স্থান',
+          'প্রিমিয়াম প্যাকেজের আরবীয় সাংস্কৃতিক অভিজ্ঞতা',
+          'উটের খামার ও ঘোড়া নির্বাচন কেন্দ্র পরিদর্শন',
+          'আরবীয় ঘোড়া প্রদর্শনী',
+          'বদর: বদর যুদ্ধের ময়দান, শহীদে বদর জিয়ারত ও ঐতিহাসিক এলাকা',
+          'বদরের সঙ্গে সম্পর্কিত ঐতিহাসিক স্থানসমূহ',
+          'তাবুক শহর ও তাবুক দুর্গ',
+          'আল-তাওবা মসজিদ',
+          'আইন সুকরাহ / তাবুকের ঐতিহাসিক স্থানসমূহ',
+          'তাবুকের ঐতিহ্যবাহী এলাকা',
+        ],
+        detailsEn: [
+          'All key Regular Package sites',
+          'The detailed historic sites from the Standard Package',
+          'Arab cultural experiences from the Premium Package',
+          'Visit to a camel farm and horse selection center',
+          'Arabian horse show',
+          'Badr: battlefield, visit to the Badr martyrs and historic area',
+          'Other historic sites associated with Badr',
+          'Tabuk city and Tabuk Castle',
+          'Al-Tawbah Mosque',
+          'Ayn Sukrah / historic sites in Tabuk',
+          'Traditional heritage areas of Tabuk',
+        ],
+      },
+      {
+        id: 'makkah-regular',
+        groupKey: 'makkah',
+        labelBn: 'রেগুলার প্যাকেজ',
+        labelEn: 'Regular Package',
+        descBn: 'মক্কা জিয়ারাহ',
+        descEn: 'Makkah ziyarat',
+        price: 10000,
+        detailsBn: [
+          'জাবালে নূর ও গারে হেরা',
+          'জাবালে সাওর',
+          'আরাফাত / জাবালুর রহমান',
+          'মিনা',
+          'মসজিদে খায়েফ',
+          'মুজদালিফা',
+          'মসজিদে নামিরাহ',
+          'জান্নাতুল মুয়াল্লা',
+          'মসজিদে জিন',
+          'হুদাইবিয়াহ ঐতিহাসিক এলাকা',
+        ],
+        detailsEn: [
+          'Jabal al-Nour and the Cave of Hira',
+          'Jabal Thawr',
+          'Arafat / Jabal al-Rahmah',
+          'Mina',
+          'Masjid al-Khayf',
+          'Muzdalifah',
+          'Masjid Nimrah',
+          'Jannat al-Mualla',
+          'Masjid al-Jinn',
+          'Historic area of Hudaybiyyah',
+        ],
+      },
+      {
+        id: 'makkah-standard',
+        groupKey: 'makkah',
+        labelBn: 'স্ট্যান্ডার্ড প্যাকেজ',
+        labelEn: 'Standard Package',
+        descBn: 'রেগুলার প্যাকেজের সব স্থানসহ',
+        descEn: 'Includes all Regular Package sites',
+        price: 15000,
+        detailsBn: [
+          'রেগুলার প্যাকেজের সব স্থান',
+          'হেরা কালচারাল ডিস্ট্রিক্ট',
+          'ওহি প্রদর্শনী',
+          'আইন জুবাইদাহ',
+          'মসজিদে শাজারাহ',
+          'মসজিদে রায়াহ',
+          'তানঈম / মসজিদে আয়েশা',
+          'মসজিদে কাবশ',
+          'মক্কার ঐতিহাসিক / হেরিটেজ মিউজিয়াম — প্রাপ্যতা অনুযায়ী',
+          'ঐতিহ্যবাহী সৌদি কফি ও খেজুরের অভিজ্ঞতা',
+        ],
+        detailsEn: [
+          'All Regular Package sites',
+          'Hira Cultural District',
+          'Wahi Exhibition',
+          'Ayn Zubaydah',
+          'Masjid Shajarah',
+          'Masjid Rayah',
+          'Taneem / Masjid Aisha',
+          'Masjid Kabsh',
+          'Makkah history / heritage museum, subject to availability',
+          'Traditional Saudi coffee and dates experience',
+        ],
+      },
+      {
+        id: 'makkah-premium',
+        groupKey: 'makkah',
+        labelBn: 'প্রিমিয়াম প্যাকেজ — মক্কা ও জেদ্দা',
+        labelEn: 'Premium Package — Makkah & Jeddah',
+        descBn: 'মক্কার গুরুত্বপূর্ণ স্থান ও জেদ্দার ঐতিহাসিক ভ্রমণ',
+        descEn: 'Key Makkah sites and a historic Jeddah tour',
+        price: 21000,
+        detailsBn: [
+          'মক্কা: রেগুলার ও স্ট্যান্ডার্ড প্যাকেজের নির্বাচিত গুরুত্বপূর্ণ স্থান',
+          'হেরা কালচারাল ডিস্ট্রিক্ট ও ওহি প্রদর্শনী',
+          'জাবালে সাওর ও আইন জুবাইদাহ',
+          'ঐতিহাসিক মক্কার অভিজ্ঞতা',
+          'জেদ্দা: ঐতিহাসিক আল-বালাদ ও হেরিটেজ ওয়াকিং ট্যুর',
+          'নাসিফ হাউস ও আল-মাতবুলি হাউস',
+          'সুক আল-আলাওয়ি ও বায়েশেন হাউস',
+          'আল-শাফেয়ি মসজিদ',
+          'আল-তাইবাত মিউজিয়াম',
+          'আল-রহমা মসজিদ',
+          'কিং ফাহদ ফাউন্টেন',
+        ],
+        detailsEn: [
+          'Makkah: selected key sites from the Regular and Standard Packages',
+          'Hira Cultural District and Wahi Exhibition',
+          'Jabal Thawr and Ayn Zubaydah',
+          'Historic Makkah experience',
+          'Jeddah: historic Al-Balad and heritage walking tour',
+          'Naseef House and Al-Matbouli House',
+          'Souq Al-Alawi and Baeshen House',
+          'Al-Shafei Mosque',
+          'Al-Tayebat Museum',
+          'Al-Rahmah Mosque',
+          'King Fahd Fountain',
+        ],
+      },
+      {
+        id: 'makkah-super-premium',
+        groupKey: 'makkah',
+        labelBn: 'সুপার প্রিমিয়াম — মক্কা, জেদ্দা ও তায়েফ',
+        labelEn: 'Super Premium — Makkah, Jeddah & Taif',
+        descBn: 'মক্কা, জেদ্দা ও তায়েফের বিস্তৃত ভ্রমণ',
+        descEn: 'Extended visits in Makkah, Jeddah and Taif',
+        price: 45000,
+        detailsBn: [
+          'হেরা কালচারাল ডিস্ট্রিক্ট',
+          'গারে হেরা / জাবালে নূর',
+          'জাবালে সাওর',
+          'আরাফাত / জাবাল আল-রহমাহ',
+          'মিনা',
+          'মসজিদ আল-খায়েফ',
+          'মুজদালিফা',
+          'মসজিদ আল-নামিরাহ',
+          'জান্নাতুল মুয়াল্লা',
+          'হুদাইবিয়াহ',
+          'আইন জুবাইদাহ',
+        ],
+        detailsEn: [
+          'Hira Cultural District',
+          'Cave of Hira / Jabal al-Nour',
+          'Jabal Thawr',
+          'Arafat / Jabal al-Rahmah',
+          'Mina',
+          'Masjid al-Khayf',
+          'Muzdalifah',
+          'Masjid al-Namirah',
+          'Jannat al-Mualla',
+          'Hudaybiyyah',
+          'Ayn Zubaydah',
+        ],
+      },
     ],
   },
   {
@@ -274,6 +534,7 @@ const INITIAL_STATE = {
 const FALLBACK_CONTEXT = {
   config: INITIAL_STATE,
   hydrated: false,
+  saveError: '',
   updateHeaderContent: () => {},
   addHeaderMenuItem: () => {},
   updateHeaderMenuItem: () => {},
@@ -309,7 +570,12 @@ function migrateBuilderSteps(steps) {
     return DEFAULT_BUILDER_STEPS;
   }
 
-  return steps;
+  const defaultZiyarahStep = DEFAULT_BUILDER_STEPS.find((step) => step.key === 'ziyarah');
+  return steps.map((step) =>
+    step.key === 'ziyarah' && !Array.isArray(step.selectionGroups)
+      ? defaultZiyarahStep
+      : step
+  );
 }
 
 function normalizeParsedConfig(parsed, fallback) {
@@ -348,19 +614,47 @@ function normalizeParsedConfig(parsed, fallback) {
 export function SiteConfigProvider({ children }) {
   const [config, setConfig] = useState(INITIAL_STATE);
   const [hydrated, setHydrated] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const saveQueue = useRef(Promise.resolve());
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        setConfig((prev) => normalizeParsedConfig(parsed, prev));
+    let cancelled = false;
+
+    const loadConfig = async () => {
+      let localConfig = INITIAL_STATE;
+
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (raw) localConfig = JSON.parse(raw);
+      } catch (error) {
+        console.error('Unable to read the local site configuration fallback:', error);
       }
-    } catch {
-      // Ignore storage access errors
-    } finally {
-      setHydrated(true);
-    }
+
+      try {
+        const response = await fetch('/api/admin/data', { cache: 'no-store' });
+        if (!response.ok) {
+          throw new Error(`Site configuration request failed with status ${response.status}.`);
+        }
+
+        const siteData = await response.json();
+        const savedConfig = siteData?.adminConfig || localConfig;
+        if (!cancelled) {
+          setConfig((prev) => normalizeParsedConfig(savedConfig, prev));
+        }
+      } catch (error) {
+        console.error('Unable to load site configuration from MySQL:', error);
+        if (!cancelled) {
+          setConfig((prev) => normalizeParsedConfig(localConfig, prev));
+        }
+      } finally {
+        if (!cancelled) setHydrated(true);
+      }
+    };
+
+    loadConfig();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -382,9 +676,29 @@ export function SiteConfigProvider({ children }) {
     setConfig(nextConfig);
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextConfig));
-    } catch {
-      // Ignore storage quota errors
+    } catch (error) {
+      console.error('Unable to save the local site configuration fallback:', error);
     }
+
+    saveQueue.current = saveQueue.current
+      .catch(() => {})
+      .then(async () => {
+        const response = await fetch('/api/admin/data', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ adminConfig: nextConfig }),
+        });
+        if (!response.ok) {
+          throw new Error(`Site configuration save failed with status ${response.status}.`);
+        }
+        setSaveError('');
+      })
+      .catch((error) => {
+        console.error('Unable to save site configuration to MySQL:', error);
+        setSaveError(
+          'Unable to save changes to the database. Check the connection and admin session.'
+        );
+      });
   }, []);
 
   // Header actions
@@ -693,6 +1007,7 @@ export function SiteConfigProvider({ children }) {
               descBn: option.descBn || '',
               descEn: option.descEn || '',
               price: Number(option.price) || 0,
+              ...(option.groupKey ? { groupKey: option.groupKey } : {}),
             },
           ],
         };
@@ -743,6 +1058,7 @@ export function SiteConfigProvider({ children }) {
       value={{
         config,
         hydrated,
+        saveError,
         updateHeaderContent,
         addHeaderMenuItem,
         updateHeaderMenuItem,

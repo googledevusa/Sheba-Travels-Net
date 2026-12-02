@@ -50,6 +50,21 @@ function extractDurationDays(durationStep, selectedDurationId) {
   return 1;
 }
 
+function isStepSelectionComplete(step, selections) {
+  if (Array.isArray(step.selectionGroups)) {
+    const selectedGroups = selections[step.key] || {};
+    return step.selectionGroups.every(
+      (group) =>
+        Boolean(selectedGroups[group.key]) &&
+        (step.options || []).some(
+          (option) =>
+            option.groupKey === group.key && option.id === selectedGroups[group.key]
+        )
+    );
+  }
+  return Boolean(selections[step.key]);
+}
+
 export default function Builder() {
   const { lang } = useLanguage();
   const { config } = useSiteConfig();
@@ -85,10 +100,15 @@ export default function Builder() {
     [durationStep, selections]
   );
 
-  const handleSelectOption = (stepKey, optionId) => {
+  const handleSelectOption = (stepKey, optionId, groupKey) => {
     setSelections((prev) => ({
       ...prev,
-      [stepKey]: optionId,
+      [stepKey]: groupKey
+        ? {
+            ...(prev[stepKey] && typeof prev[stepKey] === 'object' ? prev[stepKey] : {}),
+            [groupKey]: optionId,
+          }
+        : optionId,
     }));
     setBookingSubmitted(false);
   };
@@ -107,41 +127,54 @@ export default function Builder() {
 
   // Only include steps that have actually been selected (zero blank rows)
   const selectedSummaryItems = useMemo(() => {
-    return steps
-      .map((step, index) => {
-        const chosenOptionId = selections[step.key];
-        if (!chosenOptionId) return null;
-        const chosenOption = step.options.find((opt) => opt.id === chosenOptionId);
-        if (!chosenOption) return null;
+    const toSummaryItem = (step, index, chosenOption, groupTitle) => {
+      const isOneTime =
+        Boolean(step.isOneTime) ||
+        ONE_TIME_STEP_KEYS.has(step.key) ||
+        ONE_TIME_STEP_IDS.has(step.id);
 
-        const isOneTime =
-          Boolean(step.isOneTime) ||
-          ONE_TIME_STEP_KEYS.has(step.key) ||
-          ONE_TIME_STEP_IDS.has(step.id);
+      const multipliesByDays =
+        Boolean(step.multiplyByDuration) ||
+        DURATION_MULTIPLIED_STEP_KEYS.has(step.key) ||
+        DURATION_MULTIPLIED_STEP_IDS.has(step.id);
 
-        const multipliesByDays =
-          Boolean(step.multiplyByDuration) ||
-          DURATION_MULTIPLIED_STEP_KEYS.has(step.key) ||
-          DURATION_MULTIPLIED_STEP_IDS.has(step.id);
+      const unitPrice = Number(chosenOption.price) || 0;
+      const dayMultiplier = multipliesByDays ? durationDays : 1;
+      const effectivePrice = unitPrice * dayMultiplier;
+      const stepTitle = lang === 'bn' ? step.titleBn : step.titleEn;
 
-        const unitPrice = Number(chosenOption.price) || 0;
-        const dayMultiplier = multipliesByDays ? durationDays : 1;
-        const effectivePrice = unitPrice * dayMultiplier;
+      return {
+        stepId: groupTitle ? `${step.id}-${chosenOption.groupKey}` : step.id,
+        stepKey: step.key,
+        stepIndex: index,
+        stepTitle: groupTitle ? `${stepTitle} • ${groupTitle}` : stepTitle,
+        optionLabel: lang === 'bn' ? chosenOption.labelBn : chosenOption.labelEn,
+        unitPrice,
+        dayMultiplier,
+        multipliesByDays,
+        price: effectivePrice,
+        isOneTime,
+      };
+    };
 
-        return {
-          stepId: step.id,
-          stepKey: step.key,
-          stepIndex: index,
-          stepTitle: lang === 'bn' ? step.titleBn : step.titleEn,
-          optionLabel: lang === 'bn' ? chosenOption.labelBn : chosenOption.labelEn,
-          unitPrice,
-          dayMultiplier,
-          multipliesByDays,
-          price: effectivePrice,
-          isOneTime,
-        };
-      })
-      .filter(Boolean);
+    return steps.flatMap((step, index) => {
+      if (Array.isArray(step.selectionGroups)) {
+        const selectedGroups = selections[step.key] || {};
+        return step.selectionGroups.flatMap((group) => {
+          const chosenOption = (step.options || []).find(
+            (option) =>
+              option.id === selectedGroups[group.key] && option.groupKey === group.key
+          );
+          if (!chosenOption) return [];
+          const groupTitle = lang === 'bn' ? group.titleBn : group.titleEn;
+          return [toSummaryItem(step, index, chosenOption, groupTitle)];
+        });
+      }
+
+      const chosenOptionId = selections[step.key];
+      const chosenOption = (step.options || []).find((option) => option.id === chosenOptionId);
+      return chosenOption ? [toSummaryItem(step, index, chosenOption)] : [];
+    });
   }, [steps, selections, lang, durationDays]);
 
   // Separate per-person items from fixed one-time items
@@ -176,9 +209,47 @@ export default function Builder() {
     return null;
   }
 
-  const currentSelectedOptionId = selections[currentStep.key] || '';
+  const currentStepComplete = isStepSelectionComplete(currentStep, selections);
   const shouldRenderContactForm =
-    showContactForm || (isLastStep && Boolean(currentSelectedOptionId));
+    showContactForm || (isLastStep && currentStepComplete);
+
+  const renderOptionCard = (option, group) => {
+    const selectedOption = selections[currentStep.key];
+    const isSelected = group
+      ? selectedOption?.[group.key] === option.id
+      : selectedOption === option.id;
+    const details = lang === 'bn' ? option.detailsBn : option.detailsEn;
+
+    return (
+      <button
+        key={option.id}
+        type="button"
+        className={`wizard-option-card ${isSelected ? 'is-selected' : ''}`}
+        onClick={() => handleSelectOption(currentStep.key, option.id, group?.key)}
+      >
+        <div className="option-radio-dot" aria-hidden="true">
+          {isSelected && <span />}
+        </div>
+
+        <div className="option-main-info">
+          <div className="option-title-row">
+            <strong>{lang === 'bn' ? option.labelBn : option.labelEn}</strong>
+            {group && <b className="option-price">{formatBDT(option.price)}</b>}
+          </div>
+          {(option.descBn || option.descEn) && (
+            <p className="option-desc">
+              {lang === 'bn' ? option.descBn : option.descEn}
+            </p>
+          )}
+          {Array.isArray(details) && details.length > 0 && (
+            <ul className="option-details-list">
+              {details.map((detail) => <li key={detail}>{detail}</li>)}
+            </ul>
+          )}
+        </div>
+      </button>
+    );
+  };
 
   return (
     <section id="builder" className="builder-section">
@@ -206,7 +277,7 @@ export default function Builder() {
         <div className="builder-stepper-strip" role="tablist" aria-label="Builder Steps">
           {steps.map((step, idx) => {
             const isCurrent = idx === safeStepIdx;
-            const isCompleted = Boolean(selections[step.key]);
+            const isCompleted = isStepSelectionComplete(step, selections);
             return (
               <button
                 key={step.id}
@@ -258,32 +329,20 @@ export default function Builder() {
               {lang === 'bn' ? currentStep.titleBn : currentStep.titleEn}
             </h3>
 
-            {/* Options List — Pricing intentionally omitted on step cards */}
+            {/* Options List */}
             <div className="wizard-options-list">
-              {currentStep.options.map((opt) => {
-                const isSelected = currentSelectedOptionId === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    className={`wizard-option-card ${isSelected ? 'is-selected' : ''}`}
-                    onClick={() => handleSelectOption(currentStep.key, opt.id)}
-                  >
-                    <div className="option-radio-dot" aria-hidden="true">
-                      {isSelected && <span />}
-                    </div>
-
-                    <div className="option-main-info">
-                      <strong>{lang === 'bn' ? opt.labelBn : opt.labelEn}</strong>
-                      {(opt.descBn || opt.descEn) && (
-                        <p className="option-desc">
-                          {lang === 'bn' ? opt.descBn : opt.descEn}
-                        </p>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
+              {Array.isArray(currentStep.selectionGroups)
+                ? currentStep.selectionGroups.map((group) => (
+                    <section className="wizard-option-group" key={group.key}>
+                      <h4>{lang === 'bn' ? group.titleBn : group.titleEn}</h4>
+                      <div className="wizard-options-list">
+                        {(currentStep.options || [])
+                          .filter((option) => option.groupKey === group.key)
+                          .map((option) => renderOptionCard(option, group))}
+                      </div>
+                    </section>
+                  ))
+                : (currentStep.options || []).map((option) => renderOptionCard(option))}
             </div>
 
             {/* Traveler Counter */}
@@ -430,7 +489,7 @@ export default function Builder() {
                 <button
                   type="button"
                   className="wizard-btn-next"
-                  disabled={!currentSelectedOptionId}
+                  disabled={!currentStepComplete}
                   onClick={() =>
                     setCurrentStepIdx((idx) => Math.min(totalSteps - 1, idx + 1))
                   }
@@ -710,6 +769,19 @@ export default function Builder() {
           gap: 12px;
         }
 
+        .wizard-option-group {
+          padding: 16px;
+          border: 1px solid #dbe3ee;
+          border-radius: 14px;
+          background: #f8fafc;
+        }
+
+        .wizard-option-group h4 {
+          margin: 0 0 12px;
+          color: #0f172a;
+          font-size: 1.08rem;
+        }
+
         .wizard-option-card {
           display: flex;
           align-items: flex-start;
@@ -768,10 +840,31 @@ export default function Builder() {
           margin-bottom: 3px;
         }
 
+        .option-title-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          gap: 12px;
+        }
+
+        .option-price {
+          flex-shrink: 0;
+          color: #1d5ce6;
+          font-size: 0.95rem;
+        }
+
         .option-desc {
           font-size: 0.88rem;
           color: #64748b;
           margin: 0;
+        }
+
+        .option-details-list {
+          margin: 8px 0 0;
+          padding-left: 1.2rem;
+          color: #475569;
+          font-size: 0.85rem;
+          line-height: 1.6;
         }
 
         .wizard-travelers-bar {
@@ -1097,6 +1190,135 @@ export default function Builder() {
           }
         }
       `}</style>
+        <style jsx global>{`
+          .builder-section .wizard-option-card {
+            appearance: none;
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            width: 100%;
+            padding: 16px;
+            border: 1px solid #dbe3ee;
+            border-radius: 14px;
+            background: #ffffff;
+            color: #0f172a;
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+            transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+          }
+
+          .builder-section .wizard-option-card:hover {
+            border-color: #93c5fd;
+            box-shadow: 0 6px 18px rgba(29, 92, 230, 0.08);
+          }
+
+          .builder-section .wizard-option-card.is-selected {
+            border: 2px solid #1d5ce6;
+            padding: 15px;
+            background: #eff6ff;
+            box-shadow: 0 6px 18px rgba(29, 92, 230, 0.1);
+          }
+
+          .builder-section .option-radio-dot {
+            display: flex;
+            flex: 0 0 20px;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            margin-top: 2px;
+            border: 2px solid #94a3b8;
+            border-radius: 50%;
+          }
+
+          .builder-section .wizard-option-card.is-selected .option-radio-dot {
+            border-color: #1d5ce6;
+          }
+
+          .builder-section .option-radio-dot span {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #1d5ce6;
+          }
+
+          .builder-section .option-main-info {
+            flex: 1;
+            min-width: 0;
+          }
+
+          .builder-section .option-title-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+          }
+
+          .builder-section .option-title-row strong {
+            display: block;
+            margin: 0;
+            color: #0f172a;
+            font-size: 1rem;
+          }
+
+          .builder-section .option-price {
+            flex: 0 0 auto;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: #e0edff;
+            color: #1649b8;
+            font-size: 0.9rem;
+            font-weight: 800;
+          }
+
+          .builder-section .option-desc {
+            margin: 6px 0 0;
+            color: #64748b;
+            font-size: 0.88rem;
+          }
+
+          .builder-section .option-details-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 6px 16px;
+            margin: 12px 0 0;
+            padding: 12px 0 0;
+            border-top: 1px solid #e2e8f0;
+            list-style: none;
+            color: #475569;
+            font-size: 0.84rem;
+            line-height: 1.5;
+          }
+
+          .builder-section .option-details-list li {
+            position: relative;
+            padding-left: 18px;
+          }
+
+          .builder-section .option-details-list li::before {
+            position: absolute;
+            left: 0;
+            color: #1d5ce6;
+            content: '✓';
+            font-weight: 800;
+          }
+
+          @media (max-width: 600px) {
+            .builder-section .wizard-option-card {
+              gap: 10px;
+              padding: 12px;
+            }
+
+            .builder-section .wizard-option-card.is-selected {
+              padding: 11px;
+            }
+
+            .builder-section .option-details-list {
+              grid-template-columns: 1fr;
+            }
+          }
+        `}</style>
     </section>
   );
 }

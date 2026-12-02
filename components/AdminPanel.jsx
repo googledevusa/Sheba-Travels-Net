@@ -51,6 +51,7 @@ export default function AdminPanel() {
   const { lang } = useLanguage();
   const {
     config,
+    saveError,
     updateHeaderContent,
     addHeaderMenuItem,
     updateHeaderMenuItem,
@@ -93,6 +94,7 @@ export default function AdminPanel() {
     descBn: '',
     descEn: '',
     price: 0,
+    groupKey: '',
   });
   const [editingOptId, setEditingOptId] = useState(null);
   const [editOptForm, setEditOptForm] = useState({
@@ -101,6 +103,7 @@ export default function AdminPanel() {
     descBn: '',
     descEn: '',
     price: 0,
+    groupKey: '',
   });
 
   // Header Menu States
@@ -124,6 +127,7 @@ export default function AdminPanel() {
 
   const activeStep =
     config.builderSteps.find((s) => s.id === selectedStepId) || config.builderSteps[0] || null;
+  const activeSelectionGroups = activeStep?.selectionGroups || [];
 
   const handleCreatePackage = (e) => {
     e.preventDefault();
@@ -208,8 +212,18 @@ export default function AdminPanel() {
       descBn: newOption.descBn.trim(),
       descEn: newOption.descEn.trim(),
       price: Number(newOption.price) || 0,
+      ...(activeSelectionGroups.length
+        ? { groupKey: newOption.groupKey || activeSelectionGroups[0].key }
+        : {}),
     });
-    setNewOption({ labelBn: '', labelEn: '', descBn: '', descEn: '', price: 0 });
+    setNewOption({
+      labelBn: '',
+      labelEn: '',
+      descBn: '',
+      descEn: '',
+      price: 0,
+      groupKey: activeSelectionGroups[0]?.key || '',
+    });
   };
 
   const handleAddHeaderMenu = (e) => {
@@ -265,6 +279,12 @@ export default function AdminPanel() {
 
           {/* RIGHT MAIN ADMIN WORKSPACE */}
           <div className="admin-main-content">
+            {saveError && (
+              <div className="portal-error-box" role="alert">
+                {saveError}
+              </div>
+            )}
+
             {activeTab === 'overview' && (
               <div>
                 <h2>{lang === 'bn' ? 'ড্যাশবোর্ড ওভারভিউ' : 'Dashboard Overview'}</h2>
@@ -963,6 +983,20 @@ export default function AdminPanel() {
                       </h4>
 
                       <form onSubmit={handleAddOption} className="admin-opt-add-form">
+                        {activeSelectionGroups.length > 0 && (
+                          <select
+                            value={newOption.groupKey || activeSelectionGroups[0].key}
+                            onChange={(e) =>
+                              setNewOption({ ...newOption, groupKey: e.target.value })
+                            }
+                          >
+                            {activeSelectionGroups.map((group) => (
+                              <option key={group.key} value={group.key}>
+                                {lang === 'bn' ? group.titleBn : group.titleEn}
+                              </option>
+                            ))}
+                          </select>
+                        )}
                         <input
                           type="text"
                           placeholder={lang === 'bn' ? 'অপশন নাম (বাংলা)' : 'Option Label (BN)'}
@@ -999,6 +1033,23 @@ export default function AdminPanel() {
                             <div key={opt.id} className="admin-option-row">
                               {isOptEditing ? (
                                 <div className="admin-inline-edit">
+                                  {activeSelectionGroups.length > 0 && (
+                                    <select
+                                      value={editOptForm.groupKey || activeSelectionGroups[0].key}
+                                      onChange={(e) =>
+                                        setEditOptForm({
+                                          ...editOptForm,
+                                          groupKey: e.target.value,
+                                        })
+                                      }
+                                    >
+                                      {activeSelectionGroups.map((group) => (
+                                        <option key={group.key} value={group.key}>
+                                          {lang === 'bn' ? group.titleBn : group.titleEn}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  )}
                                   <input
                                     type="text"
                                     value={editOptForm.labelBn}
@@ -1056,6 +1107,12 @@ export default function AdminPanel() {
                                   <div>
                                     <strong>{lang === 'bn' ? opt.labelBn : opt.labelEn}</strong>
                                     <div className="admin-opt-sub">
+                                      {activeSelectionGroups.length > 0 &&
+                                        `${
+                                          activeSelectionGroups.find(
+                                            (group) => group.key === opt.groupKey
+                                          )?.[lang === 'bn' ? 'titleBn' : 'titleEn'] || ''
+                                        } • `}
                                       {lang === 'bn' ? opt.descBn : opt.descEn} •{' '}
                                       <b>৳{Number(opt.price || 0).toLocaleString('en-US')}</b>
                                     </div>
@@ -1072,6 +1129,7 @@ export default function AdminPanel() {
                                           descBn: opt.descBn || '',
                                           descEn: opt.descEn || '',
                                           price: opt.price || 0,
+                                          groupKey: opt.groupKey || activeSelectionGroups[0]?.key || '',
                                         });
                                       }}
                                     >
