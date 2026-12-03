@@ -10,6 +10,7 @@ const ONE_TIME_STEP_KEYS = new Set([
   'makkahHotel',
   'madinahHotel',
   'room', // 5. Select Room Sharing
+  'transport', // 6. Saudi Local Transport
   'ziyarah', // 8. Choose Ziyarah Package
   'guide', // 9. Muallim Guide & Travelers
 ]);
@@ -19,6 +20,7 @@ const ONE_TIME_STEP_IDS = new Set([
   'step-makkah',
   'step-madinah',
   'step-room',
+  'step-transport',
   'step-ziyarah',
   'step-guide',
 ]);
@@ -51,8 +53,10 @@ function extractDurationDays(durationStep, selectedDurationId) {
 }
 
 function isStepSelectionComplete(step, selections) {
+  const isRequired = step.isRequired !== false;
   if (Array.isArray(step.selectionGroups)) {
     const selectedGroups = selections[step.key] || {};
+    if (!isRequired && !hasStepSelection(step, selections)) return true;
     return step.selectionGroups.every(
       (group) =>
         Boolean(selectedGroups[group.key]) &&
@@ -62,7 +66,28 @@ function isStepSelectionComplete(step, selections) {
         )
     );
   }
-  return Boolean(selections[step.key]);
+  const selectedOption = selections[step.key];
+  if (!isRequired && !selectedOption) return true;
+  return (step.options || []).some((option) => option.id === selectedOption);
+}
+
+function hasStepSelection(step, selections) {
+  const selected = selections[step.key];
+  return Array.isArray(step.selectionGroups)
+    ? Boolean(selected && Object.values(selected).some(Boolean))
+    : Boolean(selected);
+}
+
+function getCleanStepTitle(step, lang) {
+  const title = lang === 'bn' ? step.titleBn : step.titleEn;
+  return String(title || '').replace(/^\s*[0-9০-৯]+[.)।]?\s*/, '');
+}
+
+function getOrderedStepTitle(step, lang, index) {
+  const order = String(index + 1).replace(/[0-9]/g, (digit) =>
+    lang === 'bn' ? '০১২৩৪৫৬৭৮৯'[Number(digit)] : digit
+  );
+  return `${order}. ${getCleanStepTitle(step, lang)}`;
 }
 
 export default function Builder() {
@@ -129,9 +154,9 @@ export default function Builder() {
   const selectedSummaryItems = useMemo(() => {
     const toSummaryItem = (step, index, chosenOption, groupTitle) => {
       const isOneTime =
-        Boolean(step.isOneTime) ||
-        ONE_TIME_STEP_KEYS.has(step.key) ||
-        ONE_TIME_STEP_IDS.has(step.id);
+        step.isOneTime === undefined
+          ? ONE_TIME_STEP_KEYS.has(step.key) || ONE_TIME_STEP_IDS.has(step.id)
+          : Boolean(step.isOneTime);
 
       const multipliesByDays =
         Boolean(step.multiplyByDuration) ||
@@ -141,7 +166,7 @@ export default function Builder() {
       const unitPrice = Number(chosenOption.price) || 0;
       const dayMultiplier = multipliesByDays ? durationDays : 1;
       const effectivePrice = unitPrice * dayMultiplier;
-      const stepTitle = lang === 'bn' ? step.titleBn : step.titleEn;
+      const stepTitle = getOrderedStepTitle(step, lang, index);
 
       return {
         stepId: groupTitle ? `${step.id}-${chosenOption.groupKey}` : step.id,
@@ -210,8 +235,16 @@ export default function Builder() {
   }
 
   const currentStepComplete = isStepSelectionComplete(currentStep, selections);
+  const requiredStepsComplete = steps.every(
+    (step) => step.isRequired === false || isStepSelectionComplete(step, selections)
+  );
   const shouldRenderContactForm =
-    showContactForm || (isLastStep && currentStepComplete);
+    requiredStepsComplete &&
+    (showContactForm ||
+      (isLastStep &&
+        currentStepComplete &&
+        (currentStep.isRequired !== false ||
+          hasStepSelection(currentStep, selections))));
 
   const renderOptionCard = (option, group) => {
     const selectedOption = selections[currentStep.key];
@@ -277,7 +310,16 @@ export default function Builder() {
         <div className="builder-stepper-strip" role="tablist" aria-label="Builder Steps">
           {steps.map((step, idx) => {
             const isCurrent = idx === safeStepIdx;
-            const isCompleted = isStepSelectionComplete(step, selections);
+            const isCompleted =
+              isStepSelectionComplete(step, selections) &&
+              (step.isRequired !== false || hasStepSelection(step, selections));
+            const canVisit = idx <= safeStepIdx || steps
+              .slice(0, idx)
+              .every(
+                (previousStep) =>
+                  previousStep.isRequired === false ||
+                  isStepSelectionComplete(previousStep, selections)
+              );
             return (
               <button
                 key={step.id}
@@ -285,11 +327,12 @@ export default function Builder() {
                 className={`stepper-chip ${isCurrent ? 'current' : ''} ${
                   isCompleted ? 'completed' : ''
                 }`}
-                onClick={() => setCurrentStepIdx(idx)}
+                disabled={!canVisit}
+                onClick={() => canVisit && setCurrentStepIdx(idx)}
               >
                 <span className="stepper-num">{isCompleted ? '✓' : idx + 1}</span>
                 <span className="stepper-label">
-                  {(lang === 'bn' ? step.titleBn : step.titleEn).replace(/^\d+\.\s*/, '')}
+                  {getCleanStepTitle(step, lang)}
                 </span>
               </button>
             );
@@ -326,7 +369,7 @@ export default function Builder() {
             </div>
 
             <h3 className="wizard-step-title">
-              {lang === 'bn' ? currentStep.titleBn : currentStep.titleEn}
+              {getOrderedStepTitle(currentStep, lang, safeStepIdx)}
             </h3>
 
             {/* Options List */}
@@ -354,8 +397,8 @@ export default function Builder() {
                   </strong>
                   <small>
                     {lang === 'bn'
-                      ? 'শুধুমাত্র জনপ্রতি ধাপগুলোর সাথে যাত্রী সংখ্যা গুণ হবে (হোটেল, রুম, জিয়ারাহ ও মুয়াল্লিম এককালীন)'
-                      : 'Multiplies per-person steps only (Hotel, Room, Ziyarah & Muallim are fixed one-time)'}
+                      ? 'শুধুমাত্র জনপ্রতি ধাপগুলোর সাথে যাত্রী সংখ্যা গুণ হবে (হোটেল, রুম, যাতায়াত, জিয়ারাহ ও মুয়াল্লিম এককালীন)'
+                      : 'Multiplies per-person steps only (Hotel, Room, Transport, Ziyarah & Muallim are fixed one-time)'}
                   </small>
                 </div>
 
@@ -500,13 +543,20 @@ export default function Builder() {
                 <button
                   type="button"
                   className="wizard-btn-next"
-                  disabled={selectedSummaryItems.length === 0}
+                  disabled={selectedSummaryItems.length === 0 || !requiredStepsComplete}
                   onClick={() => setShowContactForm(true)}
                 >
                   {lang === 'bn' ? 'প্যাকেজ নিশ্চিত করুন ✓' : 'Confirm Package ✓'}
                 </button>
               )}
             </div>
+            {!requiredStepsComplete && (
+              <p className="admin-subtext" role="status">
+                {lang === 'bn'
+                  ? 'প্যাকেজ নিশ্চিত করার আগে সব আবশ্যিক ধাপ নির্বাচন করুন।'
+                  : 'Complete all required steps before confirming your package.'}
+              </p>
+            )}
           </div>
 
           {/* RIGHT: Live Pricing Summary (Only Current & Previously Selected Steps) */}

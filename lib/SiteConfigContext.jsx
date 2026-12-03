@@ -49,6 +49,15 @@ export const DEFAULT_FOOTER_CONFIG = {
   ],
 };
 
+export const DEFAULT_VIDEOS = [
+  { id: 1, title: 'নেক্সট তাওয়াফ কাফেলা ও ওমরাহ সফর — পর্ব ১', url: 'https://www.facebook.com/reel/1825493738863959' },
+  { id: 2, title: 'মক্কা ও মদিনায় হাজী সাহেবদের সেবা — পর্ব ২', url: 'https://www.facebook.com/reel/1357773363088256' },
+  { id: 3, title: 'ঐতিহাসিক জিয়ারাহ ও কাফেলা অভিজ্ঞতা — পর্ব ৩', url: 'https://www.facebook.com/reel/900351346452681' },
+  { id: 4, title: 'পবিত্র হারাম শরীফ প্রাঙ্গণে মুহূর্ত — পর্ব ৪', url: 'https://www.facebook.com/reel/1345108714469238' },
+  { id: 5, title: 'ওমরাহ প্রশিক্ষণ ও গাইডলাইন — পর্ব ৫', url: 'https://www.facebook.com/reel/1669970890730909' },
+  { id: 6, title: 'সেবা ট্রাভেলস ইন্টারন্যাশনাল কাফেলা — পর্ব ৬', url: 'https://www.facebook.com/reel/4396504207270768' },
+];
+
 export const DEFAULT_UMRAH_PACKAGES = [
   {
     id: 'pkg-economy-7d',
@@ -220,6 +229,7 @@ export const DEFAULT_BUILDER_STEPS = [
   {
     id: 'step-transport',
     key: 'transport',
+    isOneTime: true,
     titleBn: '৬. সৌদি আরবে যাতায়াত ব্যবস্থা',
     titleEn: '6. Saudi Local Transport',
     options: [
@@ -529,6 +539,7 @@ const INITIAL_STATE = {
   footer: DEFAULT_FOOTER_CONFIG,
   umrahPackages: DEFAULT_UMRAH_PACKAGES,
   builderSteps: DEFAULT_BUILDER_STEPS,
+  videos: DEFAULT_VIDEOS,
 };
 
 const FALLBACK_CONTEXT = {
@@ -552,9 +563,14 @@ const FALLBACK_CONTEXT = {
   updateBuilderStep: () => {},
   deleteBuilderStep: () => {},
   moveBuilderStep: () => {},
+  setBuilderStepOrder: () => {},
   addStepOption: () => {},
   updateStepOption: () => {},
   deleteStepOption: () => {},
+  addVideo: () => {},
+  updateVideo: () => {},
+  deleteVideo: () => {},
+  moveVideo: () => {},
 };
 
 const SiteConfigContext = createContext(null);
@@ -608,6 +624,11 @@ function normalizeParsedConfig(parsed, fallback) {
       ? parsed.umrahPackages
       : fallback.umrahPackages,
     builderSteps: migrateBuilderSteps(parsed?.builderSteps),
+    videos: Array.isArray(parsed?.videos)
+      ? parsed.videos
+      : Array.isArray(fallback?.videos)
+        ? fallback.videos
+        : DEFAULT_VIDEOS,
   };
 }
 
@@ -639,7 +660,15 @@ export function SiteConfigProvider({ children }) {
         const siteData = await response.json();
         const savedConfig = siteData?.adminConfig || localConfig;
         if (!cancelled) {
-          setConfig((prev) => normalizeParsedConfig(savedConfig, prev));
+          setConfig((prev) => {
+            const normalized = normalizeParsedConfig(savedConfig, prev);
+            return {
+              ...normalized,
+              videos: Array.isArray(siteData?.videos)
+                ? siteData.videos
+                : normalized.videos,
+            };
+          });
         }
       } catch (error) {
         console.error('Unable to load site configuration from MySQL:', error);
@@ -686,7 +715,10 @@ export function SiteConfigProvider({ children }) {
         const response = await fetch('/api/admin/data', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ adminConfig: nextConfig }),
+          body: JSON.stringify({
+            adminConfig: nextConfig,
+            videos: Array.isArray(nextConfig.videos) ? nextConfig.videos : [],
+          }),
         });
         if (!response.ok) {
           throw new Error(`Site configuration save failed with status ${response.status}.`);
@@ -939,6 +971,7 @@ export function SiteConfigProvider({ children }) {
         key: newStep.key || id,
         titleBn: newStep.titleBn,
         titleEn: newStep.titleEn,
+        isRequired: newStep.isRequired !== false,
         isOneTime: Boolean(newStep.isOneTime),
         multiplyByDuration: Boolean(newStep.multiplyByDuration),
         isTravelerStep: Boolean(newStep.isTravelerStep),
@@ -988,6 +1021,22 @@ export function SiteConfigProvider({ children }) {
       const [item] = copy.splice(idx, 1);
       copy.splice(targetIdx, 0, item);
       persistConfig({ ...config, builderSteps: copy });
+    },
+    [config, persistConfig]
+  );
+
+  const setBuilderStepOrder = useCallback(
+    (stepId, order) => {
+      const currentIndex = config.builderSteps.findIndex((step) => step.id === stepId);
+      const targetIndex = Math.max(
+        0,
+        Math.min(config.builderSteps.length - 1, Number(order) - 1)
+      );
+      if (currentIndex === -1 || currentIndex === targetIndex) return;
+      const nextSteps = [...config.builderSteps];
+      const [step] = nextSteps.splice(currentIndex, 1);
+      nextSteps.splice(targetIndex, 0, step);
+      persistConfig({ ...config, builderSteps: nextSteps });
     },
     [config, persistConfig]
   );
@@ -1053,6 +1102,60 @@ export function SiteConfigProvider({ children }) {
     [config, persistConfig]
   );
 
+  const addVideo = useCallback(
+    (video) => {
+      const created = {
+        id: `video-${Date.now()}`,
+        title: String(video.title || '').trim(),
+        url: String(video.url || '').trim(),
+      };
+      persistConfig({
+        ...config,
+        videos: [...(Array.isArray(config.videos) ? config.videos : []), created],
+      });
+      return created;
+    },
+    [config, persistConfig]
+  );
+
+  const updateVideo = useCallback(
+    (videoId, updates) => {
+      const nextVideos = (Array.isArray(config.videos) ? config.videos : []).map((video) =>
+        video.id === videoId
+          ? {
+              ...video,
+              title: String(updates.title || '').trim(),
+              url: String(updates.url || '').trim(),
+            }
+          : video
+      );
+      persistConfig({ ...config, videos: nextVideos });
+    },
+    [config, persistConfig]
+  );
+
+  const deleteVideo = useCallback(
+    (videoId) => {
+      const nextVideos = (Array.isArray(config.videos) ? config.videos : []).filter(
+        (video) => video.id !== videoId
+      );
+      persistConfig({ ...config, videos: nextVideos });
+    },
+    [config, persistConfig]
+  );
+
+  const moveVideo = useCallback(
+    (videoId, direction) => {
+      const videos = [...(Array.isArray(config.videos) ? config.videos : [])];
+      const index = videos.findIndex((video) => video.id === videoId);
+      const nextIndex = direction === 'up' ? index - 1 : index + 1;
+      if (index < 0 || nextIndex < 0 || nextIndex >= videos.length) return;
+      [videos[index], videos[nextIndex]] = [videos[nextIndex], videos[index]];
+      persistConfig({ ...config, videos });
+    },
+    [config, persistConfig]
+  );
+
   return (
     <SiteConfigContext.Provider
       value={{
@@ -1076,9 +1179,14 @@ export function SiteConfigProvider({ children }) {
         updateBuilderStep,
         deleteBuilderStep,
         moveBuilderStep,
+        setBuilderStepOrder,
         addStepOption,
         updateStepOption,
         deleteStepOption,
+        addVideo,
+        updateVideo,
+        deleteVideo,
+        moveVideo,
       }}
     >
       {children}

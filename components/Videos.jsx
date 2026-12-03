@@ -1,23 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import { useLanguage } from '@/lib/LanguageContext';
+import { useSiteConfig } from '@/lib/SiteConfigContext';
 
 export default function Videos() {
   const { lang } = useLanguage();
-  const [videos, setVideos] = useState([]);
-
-  useEffect(() => {
-    fetch('/api/admin/data')
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(`Site data request failed with status ${response.status}.`);
-        }
-        return response.json();
-      })
-      .then((data) => setVideos(Array.isArray(data.videos) ? data.videos : []))
-      .catch((error) => console.error('Unable to load site videos:', error));
-  }, []);
+  const { config } = useSiteConfig();
+  const videos = Array.isArray(config.videos) ? config.videos : [];
 
   return (
     <section id="videos" className="section-spacer">

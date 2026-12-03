@@ -9,6 +9,7 @@ const ADMIN_NAV = [
   { id: 'packages', icon: '🕋', labelBn: 'ওমরাহ প্যাকেজ', labelEn: 'Umrah Packages' },
   { id: 'steps', icon: '🧩', labelBn: 'বিল্ডার ধাপ ও অপশন', labelEn: 'Builder Steps' },
   { id: 'header', icon: '🧭', labelBn: 'হেডার ও মেনু', labelEn: 'Header & Menu' },
+  { id: 'videos', icon: '🎬', labelBn: 'ভিডিও ফুটেজ', labelEn: 'Video Footage' },
   { id: 'footer', icon: '🦶', labelBn: 'ফুটার ও মেনু', labelEn: 'Footer & Menu' },
 ];
 
@@ -17,6 +18,10 @@ const FOOTER_COLUMNS = [
   { key: 'usefulLinks', labelBn: 'দরকারী লিংক (Useful Links)', labelEn: 'Useful Links' },
   { key: 'helpLinks', labelBn: 'সহায়তা (Help)', labelEn: 'Help' },
 ];
+
+function cleanStepTitle(title) {
+  return String(title || '').replace(/^\s*[0-9০-৯]+[.)।]?\s*/, '');
+}
 
 const EMPTY_PACKAGE_FORM = {
   bannerTheme: 'emerald',
@@ -69,9 +74,14 @@ export default function AdminPanel() {
     updateBuilderStep,
     deleteBuilderStep,
     moveBuilderStep,
+    setBuilderStepOrder,
     addStepOption,
     updateStepOption,
     deleteStepOption,
+    addVideo,
+    updateVideo,
+    deleteVideo,
+    moveVideo,
   } = useSiteConfig();
 
   const [activeTab, setActiveTab] = useState('packages');
@@ -83,7 +93,13 @@ export default function AdminPanel() {
   const [editPkgForm, setEditPkgForm] = useState(EMPTY_PACKAGE_FORM);
 
   // Builder Step States
-  const [newStep, setNewStep] = useState({ titleBn: '', titleEn: '', key: '' });
+  const [newStep, setNewStep] = useState({
+    titleBn: '',
+    titleEn: '',
+    key: '',
+    isRequired: true,
+    isOneTime: false,
+  });
   const [editingStepId, setEditingStepId] = useState(null);
   const [editStepForm, setEditStepForm] = useState({ titleBn: '', titleEn: '' });
 
@@ -124,6 +140,11 @@ export default function AdminPanel() {
     labelEn: '',
     href: '',
   });
+
+  // Video States
+  const [newVideo, setNewVideo] = useState({ title: '', url: '' });
+  const [editingVideoId, setEditingVideoId] = useState(null);
+  const [editVideoForm, setEditVideoForm] = useState({ title: '', url: '' });
 
   const activeStep =
     config.builderSteps.find((s) => s.id === selectedStepId) || config.builderSteps[0] || null;
@@ -188,6 +209,8 @@ export default function AdminPanel() {
       titleBn: newStep.titleBn.trim() || newStep.titleEn.trim(),
       titleEn: newStep.titleEn.trim() || newStep.titleBn.trim(),
       key: newStep.key.trim() || `custom_${Date.now()}`,
+      isRequired: newStep.isRequired,
+      isOneTime: newStep.isOneTime,
       options: [
         {
           id: `opt-${Date.now()}`,
@@ -199,7 +222,13 @@ export default function AdminPanel() {
         },
       ],
     });
-    setNewStep({ titleBn: '', titleEn: '', key: '' });
+    setNewStep({
+      titleBn: '',
+      titleEn: '',
+      key: '',
+      isRequired: true,
+      isOneTime: false,
+    });
   };
 
   const handleAddOption = (e) => {
@@ -246,6 +275,18 @@ export default function AdminPanel() {
       href: newFooterLink.href.trim() || '#',
     });
     setNewFooterLink({ labelBn: '', labelEn: '', href: '#' });
+  };
+
+  const handleAddVideo = (e) => {
+    e.preventDefault();
+    if (!newVideo.title.trim() || !newVideo.url.trim()) return;
+    addVideo({ title: newVideo.title, url: newVideo.url });
+    setNewVideo({ title: '', url: '' });
+  };
+
+  const startEditVideo = (video) => {
+    setEditingVideoId(video.id);
+    setEditVideoForm({ title: video.title || '', url: video.url || '' });
   };
 
   const packagesList = config.umrahPackages || [];
@@ -862,6 +903,26 @@ export default function AdminPanel() {
                       value={newStep.key}
                       onChange={(e) => setNewStep({ ...newStep, key: e.target.value })}
                     />
+                    <label className="admin-checkbox-label">
+                      <input
+                        type="checkbox"
+                        checked={newStep.isRequired}
+                        onChange={(e) =>
+                          setNewStep({ ...newStep, isRequired: e.target.checked })
+                        }
+                      />
+                      {lang === 'bn' ? 'আবশ্যিক ধাপ' : 'Required step'}
+                    </label>
+                    <label className="admin-checkbox-label">
+                      <input
+                        type="checkbox"
+                        checked={newStep.isOneTime}
+                        onChange={(e) =>
+                          setNewStep({ ...newStep, isOneTime: e.target.checked })
+                        }
+                      />
+                      {lang === 'bn' ? 'এককালীন চার্জ' : 'One-time charge'}
+                    </label>
                     <button type="submit" className="btn-next">
                       {lang === 'bn' ? 'ধাপ যুক্ত করুন' : 'Add Step'}
                     </button>
@@ -924,10 +985,78 @@ export default function AdminPanel() {
                                   #{index + 1} • {st.options.length}{' '}
                                   {lang === 'bn' ? 'অপশন' : 'options'}
                                 </div>
-                                <strong>{lang === 'bn' ? st.titleBn : st.titleEn}</strong>
+                                <strong>
+                                  {cleanStepTitle(lang === 'bn' ? st.titleBn : st.titleEn)}
+                                </strong>
+                                <div
+                                  className="admin-row-actions"
+                                  style={{ marginTop: '8px', flexWrap: 'wrap' }}
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <label className="admin-checkbox-label">
+                                    <input
+                                      type="checkbox"
+                                      checked={st.isRequired !== false}
+                                      onChange={(e) =>
+                                        updateBuilderStep(st.id, {
+                                          isRequired: e.target.checked,
+                                        })
+                                      }
+                                    />
+                                    {lang === 'bn' ? 'আবশ্যিক' : 'Required'}
+                                  </label>
+                                  <label className="admin-checkbox-label">
+                                    <input
+                                      type="checkbox"
+                                      checked={
+                                        st.isOneTime === undefined
+                                          ? ['hotel', 'room', 'transport', 'ziyarah', 'guide'].includes(
+                                              st.key
+                                            )
+                                          : Boolean(st.isOneTime)
+                                      }
+                                      onChange={(e) =>
+                                        updateBuilderStep(st.id, {
+                                          isOneTime: e.target.checked,
+                                        })
+                                      }
+                                    />
+                                    {lang === 'bn' ? 'এককালীন' : 'One-time'}
+                                  </label>
+                                </div>
                               </div>
 
                               <div className="admin-row-actions" onClick={(e) => e.stopPropagation()}>
+                                <label>
+                                  <span className="admin-step-meta">
+                                    {lang === 'bn' ? 'ক্রম' : 'Order'}
+                                  </span>
+                                  <select
+                                    aria-label={
+                                      lang === 'bn'
+                                        ? `${st.titleBn} ধাপের ক্রম`
+                                        : `Order for ${st.titleEn}`
+                                    }
+                                    value={index + 1}
+                                    onChange={(e) =>
+                                      setBuilderStepOrder(st.id, Number(e.target.value))
+                                    }
+                                    style={{
+                                      display: 'block',
+                                      minWidth: '64px',
+                                      padding: '6px',
+                                      border: '1px solid #cbd5e1',
+                                      borderRadius: '8px',
+                                      background: '#fff',
+                                    }}
+                                  >
+                                    {config.builderSteps.map((_, orderIndex) => (
+                                      <option key={orderIndex} value={orderIndex + 1}>
+                                        {orderIndex + 1}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </label>
                                 <button
                                   type="button"
                                   className="admin-btn-icon"
@@ -1324,6 +1453,132 @@ export default function AdminPanel() {
                       </div>
                     ))}
                   </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'videos' && (
+              <div>
+                <h2>{lang === 'bn' ? 'ভিডিও ফুটেজ পরিচালনা' : 'Manage Video Footage'}</h2>
+                <p className="admin-subtext">
+                  {lang === 'bn'
+                    ? 'ফেসবুক রিল বা ভিডিওর শিরোনাম এবং লিংক যোগ, পরিবর্তন ও সরান।'
+                    : 'Add, edit, reorder, or remove Facebook reel and video links.'}
+                </p>
+
+                <form onSubmit={handleAddVideo} className="admin-card-box">
+                  <h4>{lang === 'bn' ? '+ নতুন ভিডিও যোগ করুন' : '+ Add New Video'}</h4>
+                  <div className="admin-form-grid-4">
+                    <input
+                      type="text"
+                      required
+                      placeholder={lang === 'bn' ? 'ভিডিওর শিরোনাম *' : 'Video title *'}
+                      value={newVideo.title}
+                      onChange={(e) => setNewVideo({ ...newVideo, title: e.target.value })}
+                    />
+                    <input
+                      type="url"
+                      required
+                      placeholder="https://www.facebook.com/reel/..."
+                      value={newVideo.url}
+                      onChange={(e) => setNewVideo({ ...newVideo, url: e.target.value })}
+                    />
+                  </div>
+                  <div className="admin-row-actions" style={{ marginTop: '12px' }}>
+                    <button type="submit" className="btn-next">
+                      {lang === 'bn' ? 'ভিডিও যুক্ত করুন' : 'Add Video'}
+                    </button>
+                  </div>
+                </form>
+
+                <div className="admin-options-list">
+                  {(Array.isArray(config.videos) ? config.videos : []).map((video, index, videos) => (
+                    <div key={video.id} className="admin-option-row">
+                      {editingVideoId === video.id ? (
+                        <div className="admin-inline-edit">
+                          <input
+                            type="text"
+                            value={editVideoForm.title}
+                            onChange={(e) =>
+                              setEditVideoForm({ ...editVideoForm, title: e.target.value })
+                            }
+                          />
+                          <input
+                            type="url"
+                            value={editVideoForm.url}
+                            onChange={(e) =>
+                              setEditVideoForm({ ...editVideoForm, url: e.target.value })
+                            }
+                          />
+                          <div className="admin-row-actions">
+                            <button
+                              type="button"
+                              className="admin-btn-save"
+                              onClick={() => {
+                                if (!editVideoForm.title.trim() || !editVideoForm.url.trim()) return;
+                                updateVideo(video.id, editVideoForm);
+                                setEditingVideoId(null);
+                              }}
+                            >
+                              {lang === 'bn' ? 'সংরক্ষণ' : 'Save'}
+                            </button>
+                            <button
+                              type="button"
+                              className="admin-btn-ghost"
+                              onClick={() => setEditingVideoId(null)}
+                            >
+                              {lang === 'bn' ? 'বাতিল' : 'Cancel'}
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <div>
+                            <strong>{video.title}</strong>
+                            <div className="admin-opt-sub">{video.url}</div>
+                          </div>
+                          <div className="admin-row-actions">
+                            <button
+                              type="button"
+                              className="admin-btn-ghost"
+                              disabled={index === 0}
+                              onClick={() => moveVideo(video.id, 'up')}
+                              title={lang === 'bn' ? 'উপরে সরান' : 'Move up'}
+                            >
+                              ↑
+                            </button>
+                            <button
+                              type="button"
+                              className="admin-btn-ghost"
+                              disabled={index === videos.length - 1}
+                              onClick={() => moveVideo(video.id, 'down')}
+                              title={lang === 'bn' ? 'নিচে সরান' : 'Move down'}
+                            >
+                              ↓
+                            </button>
+                            <button
+                              type="button"
+                              className="admin-btn-ghost"
+                              onClick={() => startEditVideo(video)}
+                            >
+                              {lang === 'bn' ? 'এডিট' : 'Edit'}
+                            </button>
+                            <button
+                              type="button"
+                              className="admin-btn-danger"
+                              onClick={() => {
+                                if (window.confirm(lang === 'bn' ? 'এই ভিডিওটি মুছে ফেলবেন?' : 'Delete this video?')) {
+                                  deleteVideo(video.id);
+                                }
+                              }}
+                            >
+                              {lang === 'bn' ? 'মুছুন' : 'Delete'}
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  ))}
                 </div>
               </div>
             )}

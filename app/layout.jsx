@@ -25,13 +25,17 @@ export const metadata = {
   },
   description:
     'Plan your sacred Umrah journey from Bangladesh with Sheba Travels International. Compare curated Umrah packages, build a custom itinerary with live pricing, and book international flight tickets in Dhaka.',
+  alternates: {
+    canonical: '/',
+  },
   icons: {
-    icon: '/icon',
-    apple: '/icon',
+    icon: '/favicon.svg',
+    shortcut: '/favicon.svg',
   },
   openGraph: {
     type: 'website',
-    locale: 'en_US',
+    locale: 'bn_BD',
+    alternateLocale: ['en_US'],
     url: SITE_URL,
     siteName: 'Sheba Travels International',
     title: 'Sheba Travels International — Umrah Packages, Custom Builder & Air Ticketing',
@@ -39,9 +43,9 @@ export const metadata = {
       'Curated Umrah packages, step-by-step custom package builder, and reliable air ticketing services from Dhaka, Bangladesh.',
     images: [
       {
-        url: '/opengraph-image',
-        width: 1200,
-        height: 630,
+        url: '/images/sheba-meta.png',
+        width: 1903,
+        height: 725,
         type: 'image/png',
         alt: 'Sheba Travels International — Umrah Packages & Air Ticketing',
       },
@@ -52,7 +56,7 @@ export const metadata = {
     title: 'Sheba Travels International — Umrah Packages & Air Ticketing',
     description:
       'Compare Umrah packages, customize your Makkah & Madinah trip, and book flight tickets with Sheba Travels International.',
-    images: ['/opengraph-image'],
+    images: ['/images/sheba-meta.png'],
   },
 };
 
